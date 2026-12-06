@@ -3,10 +3,10 @@ from django.utils import timezone
 
 
 # ==============================================================================
-# ĐỀ XUẤT CẤU TRÚC MODEL N3 (CHECK-IN & KHÁM BỆNH)
-# - Đã xác nhận từ clinic/models.py (N5): Bác sĩ nằm ở clinic.Employee.
-# - Chờ N1 push model Appointment (appointments/models.py) và N5 push model
-#   Service (clinic/models.py) lên main để mở khóa comment và chạy migrate.
+# ĐỀ XUẤT CẤU TRÚC MODEL N3 (CHECK-IN & KHÁM BỆNH) - ĐÃ CẬP NHẬT QUY ƯỚC NHÓM
+# - Chuẩn tiền VNĐ: unit_price sử dụng DecimalField(max_digits=12, decimal_places=0).
+# - Quan hệ cho N4 (billing): examination.appointment.patient & examination.services.
+# - Chờ thống nhất toàn bộ model N1–N5 trước khi mở khóa và chạy migration chung.
 # ==============================================================================
 
 """
@@ -17,7 +17,7 @@ class Examination(models.Model):
         COMPLETED = "COMPLETED", "Hoàn tất khám"
         CANCELLED = "CANCELLED", "Hủy lượt khám"
 
-    # Liên kết 1-1 với Appointment của N1 (lấy thông tin patient, doctor từ đây)
+    # Liên kết 1-1 với Appointment của N1 (xác định patient và doctor qua appointment)
     appointment = models.OneToOneField(
         "appointments.Appointment",
         on_delete=models.PROTECT,
@@ -53,6 +53,7 @@ class Examination(models.Model):
     treatment_plan = models.TextField(blank=True, default="", verbose_name="Kế hoạch điều trị")
     notes = models.TextField(blank=True, default="", verbose_name="Ghi chú")
 
+    # Chỉ chuyển sang COMPLETED khi hoàn thành đầy đủ nghiệp vụ khám (EXM-06)
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
@@ -82,14 +83,24 @@ class ExaminationService(models.Model):
         verbose_name="Dịch vụ thực hiện",
     )
     quantity = models.PositiveIntegerField(default=1, verbose_name="Số lượng")
-    # Chụp lại đơn giá tại thời điểm khám để N4 lập hóa đơn chính xác
+    # Chuẩn tiền VNĐ (decimal_places=0), chụp lại đơn giá tại thời điểm thực hiện
     unit_price = models.DecimalField(
         max_digits=12,
-        decimal_places=2,
-        verbose_name="Đơn giá tại thời điểm thực hiện",
+        decimal_places=0,
+        verbose_name="Đơn giá tại thời điểm thực hiện (VNĐ)",
     )
-    tooth_position = models.CharField(max_length=50, blank=True, default="", verbose_name="Vị trí răng")
-    notes = models.CharField(max_length=255, blank=True, default="", verbose_name="Ghi chú dịch vụ")
+    tooth_position = models.CharField(
+        max_length=50,
+        blank=True,
+        default="",
+        verbose_name="Vị trí răng (nếu có)",
+    )
+    notes = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        verbose_name="Ghi chú dịch vụ",
+    )
 
     @property
     def subtotal(self):
