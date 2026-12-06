@@ -7,99 +7,112 @@ from django.utils import timezone
 
 
 # ==============================================================================
-# ĐỀ XUẤT CẤU TRÚC MODEL N4 (HÓA ĐƠN & THANH TOÁN - billing/models.py)
-# - Bám sheet "Dữ liệu" (invoices, invoice_items, payments) và sheet "Trạng thái".
-# - Đối chiếu trực tiếp với N3 (Examination, ExaminationService):
-#   + Lập hóa đơn từ Examination có status = "COMPLETED" (tối đa 1 hóa đơn hiệu lực).
-#   + Bệnh nhân lấy qua examination.appointment.patient (N2: patients.Patient).
-#   + Chi tiết dịch vụ chép từ ExaminationService (related_name="services"):
-#     service (clinic.Service), service.name, unit_price, quantity, tooth_position.
-# - Chờ N2 (Patient) và N3 (Examination, ExaminationService) push lên main để mở
-#   khóa comment và chạy migrate.
+# ĐỀ XUẤT CẤU TRÚC MODEL N4 - HÓA ĐƠN & THANH TOÁN (billing/models.py)
+# - Phạm vi N4: PAY-01, PAY-04, PAY-08, RPT-02, RPT-03 (nhánh feature/n4-billing-reports).
+# - Chờ N1, N2, N3, N5 thống nhất và merge model lên main trước khi migrate.
 # ==============================================================================
 
 """
 class Invoice(models.Model):
     class Status(models.TextChoices):
-        # Đối chiếu đúng sheet "Trạng thái" của đặc tả (không tự thêm trạng thái lạ)
-        PENDING = "pending", "Chờ thanh toán"
-        PARTIAL = "partial", "Thanh toán một phần"  # P2 (PAY-05) - khai báo sẵn, P1 chưa dùng
-        PAID = "paid", "Đã thanh toán"
-        CANCELLED = "cancelled", "Đã hủy"
+        UNPAID = "UNPAID", "Chờ thanh toán"
+        PAID = "PAID", "Đã thanh toán"
+        CANCELLED = "CANCELLED", "Đã hủy"
+        REFUNDED = "REFUNDED", "Đã hoàn tiền"
 
     code = models.CharField(
         max_length=20,
         unique=True,
         editable=False,
-        verbose_name="Mã hóa đơn",  # Dạng HD-yyyymm-nnnn
+        verbose_name="Mã hóa đơn",  # Dạng HD-yyyymm-nnnn, tự sinh
     )
-    # Liên kết lượt khám hoàn tất của N3 (BR-25: tối đa 1 hóa đơn còn hiệu lực / lượt khám)
+    # Liên kết lượt khám hoàn tất (COMPLETED) của N3; tối đa 1 hóa đơn hiệu lực / lượt khám
     examination = models.ForeignKey(
         "examinations.Examination",
         on_delete=models.PROTECT,
         related_name="invoices",
         verbose_name="Lượt khám tương ứng",
     )
-    # Bệnh nhân (lấy qua examination.appointment.patient)
+    # Liên kết hồ sơ bệnh nhân của N2 (lấy qua examination.appointment.patient)
     patient = models.ForeignKey(
         "patients.Patient",
         on_delete=models.PROTECT,
         related_name="invoices",
         verbose_name="Bệnh nhân",
     )
-
-    # Thông tin tiền & giảm giá (BR-25, BR-26)
     subtotal = models.DecimalField(
         max_digits=12,
         decimal_places=0,
         default=0,
-        verbose_name="Tạm tính",
+        verbose_name="Tạm tính",  # Tổng thành tiền dòng dịch vụ (VNĐ)
     )
     discount_amount = models.DecimalField(
         max_digits=12,
         decimal_places=0,
         default=0,
-        verbose_name="Giảm giá",
+        verbose_name="Giảm giá",  # >= 0 và <= subtotal (VNĐ)
     )
     discount_reason = models.CharField(
         max_length=255,
         blank=True,
         default="",
-        verbose_name="Lý do giảm giá",  # Bắt buộc nhập nếu discount_amount > 0
+        verbose_name="Lý do giảm giá",  # Bắt buộc khi discount_amount > 0
+    )
+    # Quản lý (manager) phê duyệt khoản giảm giá ngoại lệ
+    discount_approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="approved_discount_invoices",
+        verbose_name="Quản lý duyệt giảm giá",
     )
     total = models.DecimalField(
         max_digits=12,
         decimal_places=0,
         default=0,
-        verbose_name="Tổng tiền",  # = subtotal - discount_amount, không âm
+        verbose_name="Tổng tiền",  # subtotal - discount_amount (VNĐ)
     )
-
     status = models.CharField(
         max_length=12,
         choices=Status.choices,
-        default=Status.PENDING,
+        default=Status.UNPAID,
         verbose_name="Trạng thái hóa đơn",
     )
-    note = models.CharField(max_length=255, blank=True, default="", verbose_name="Ghi chú")
+    # Nối hóa đơn lập lại với hóa đơn cũ để truy vết (không xóa hóa đơn cũ)
+    reissue_of = models.OneToOneField(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="reissued_invoice",
+        verbose_name="Hóa đơn gốc lập lại",
+    )
+    note = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        verbose_name="Ghi chú",
+    )
     print_count = models.PositiveIntegerField(
         default=0,
-        verbose_name="Số lần in phiếu",  # BR-34: từ lần in thứ 2 ghi "BẢN SAO"
+        verbose_name="Số lần in phiếu",  # Từ lần 2 hiển thị BẢN SAO
     )
-
-    # Thông tin lập & hủy hóa đơn (BR-23: không xóa cứng; BR-28: đã thanh toán không sửa/hủy)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         related_name="created_invoices",
         verbose_name="Người lập hóa đơn",
     )
-    created_at = models.DateTimeField(auto_now_add=True)
-
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="Thời điểm tạo",
+    )
     cancel_reason = models.CharField(
         max_length=255,
         blank=True,
         default="",
-        verbose_name="Lý do hủy hóa đơn",  # Hủy hóa đơn theo quyền Quản lý (PAY-03)
+        verbose_name="Lý do hủy hóa đơn",  # Không xóa cứng dữ liệu
     )
     cancelled_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -109,15 +122,18 @@ class Invoice(models.Model):
         related_name="cancelled_invoices",
         verbose_name="Người hủy hóa đơn",
     )
-    cancelled_at = models.DateTimeField(null=True, blank=True)
+    cancelled_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="Thời điểm hủy",
+    )
 
     class Meta:
         ordering = ["-created_at"]
         constraints = [
-            # BR-25: Mỗi lượt khám chỉ có tối đa 1 hóa đơn còn hiệu lực (không tính Đã hủy)
             models.UniqueConstraint(
                 fields=["examination"],
-                condition=~Q(status="cancelled"),
+                condition=Q(status__in=["UNPAID", "PAID"]),
                 name="uniq_active_invoice_per_examination",
             ),
         ]
@@ -133,7 +149,7 @@ class InvoiceItem(models.Model):
         related_name="items",
         verbose_name="Hóa đơn",
     )
-    # Liên kết dòng dịch vụ đã thực hiện từ N3 (ExaminationService); null nếu phát sinh ở PAY-02
+    # Dịch vụ đã thực hiện bên N3 (null nếu thêm phát sinh lúc lập hóa đơn)
     examination_service = models.ForeignKey(
         "examinations.ExaminationService",
         null=True,
@@ -142,7 +158,7 @@ class InvoiceItem(models.Model):
         related_name="+",
         verbose_name="Dịch vụ đã thực hiện (N3)",
     )
-    # Giữ liên kết dịch vụ gốc của N5 để thống kê doanh thu theo dịch vụ (RPT-03)
+    # Danh mục dịch vụ của N5 để thống kê báo cáo RPT-03
     service = models.ForeignKey(
         "clinic.Service",
         null=True,
@@ -151,17 +167,29 @@ class InvoiceItem(models.Model):
         related_name="+",
         verbose_name="Dịch vụ danh mục",
     )
-
-    # Chụp lại tên và đơn giá tại thời điểm lập hóa đơn (BR-24: không đổi khi cập nhật bảng giá)
-    service_name = models.CharField(max_length=255, verbose_name="Tên dịch vụ lúc lập hóa đơn")
-    unit_price = models.DecimalField(max_digits=12, decimal_places=0, verbose_name="Đơn giá lúc lập hóa đơn")
-    quantity = models.PositiveIntegerField(default=1, verbose_name="Số lượng")
-    amount = models.DecimalField(max_digits=12, decimal_places=0, verbose_name="Thành tiền")
+    service_name = models.CharField(
+        max_length=255,
+        verbose_name="Tên dịch vụ lúc lập hóa đơn",  # Chụp cứng lúc lập hóa đơn
+    )
+    unit_price = models.DecimalField(
+        max_digits=12,
+        decimal_places=0,
+        verbose_name="Đơn giá lúc lập hóa đơn",  # VNĐ nguyên, chuẩn hóa khi lấy từ N3
+    )
+    quantity = models.PositiveIntegerField(
+        default=1,
+        verbose_name="Số lượng",
+    )
+    amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=0,
+        verbose_name="Thành tiền",  # Tự tính unit_price * quantity trong save()
+    )
     tooth_codes = models.CharField(
         max_length=100,
         blank=True,
         default="",
-        verbose_name="Vị trí răng",  # Lấy từ ExaminationService.tooth_position của N3
+        verbose_name="Vị trí răng",  # Lấy từ ExaminationService.tooth_position
     )
 
     def save(self, *args, **kwargs):
@@ -171,14 +199,13 @@ class InvoiceItem(models.Model):
 
 class Payment(models.Model):
     class Method(models.TextChoices):
-        # BR-27: Tiền mặt, Chuyển khoản, Thẻ POS
         CASH = "cash", "Tiền mặt"
         TRANSFER = "transfer", "Chuyển khoản"
         POS = "pos", "Thẻ POS"
 
     class Type(models.TextChoices):
-        PAYMENT = "payment", "Thu tiền"  # Thực hiện bởi role cashier (PAY-04)
-        REFUND = "refund", "Hoàn tiền"  # Thực hiện theo quyền Quản lý (P3 - PAY-06, số âm)
+        PAYMENT = "payment", "Thu tiền"    # Chỉ role cashier thực hiện (PAY-04)
+        REFUND = "refund", "Hoàn tiền"    # Hoàn tiền toàn bộ theo phê duyệt Manager
 
     invoice = models.ForeignKey(
         Invoice,
@@ -186,10 +213,19 @@ class Payment(models.Model):
         related_name="payments",
         verbose_name="Hóa đơn",
     )
+    # Nối giao dịch hoàn tiền về giao dịch thu tiền gốc (không xóa bản ghi cũ)
+    related_payment = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="refund_transactions",
+        verbose_name="Giao dịch thu tiền gốc (nếu hoàn tiền)",
+    )
     amount = models.DecimalField(
         max_digits=12,
         decimal_places=0,
-        verbose_name="Số tiền thanh toán",  # P1 thu đủ 1 lần bằng Invoice.total
+        verbose_name="Số tiền thanh toán",  # VNĐ nguyên, thu đủ 1 lần ở P1
     )
     method = models.CharField(
         max_length=10,
@@ -200,7 +236,7 @@ class Payment(models.Model):
         max_length=64,
         blank=True,
         default="",
-        verbose_name="Mã tham chiếu",  # Bắt buộc với chuyển khoản / thẻ POS
+        verbose_name="Mã tham chiếu",  # Mã giao dịch CK / POS
     )
     paid_at = models.DateTimeField(
         default=timezone.now,
@@ -210,7 +246,7 @@ class Payment(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         related_name="received_payments",
-        verbose_name="Người thu tiền",  # Role cashier / lễ tân kiêm thu ngân
+        verbose_name="Người thu tiền",
     )
     type = models.CharField(
         max_length=8,
@@ -218,7 +254,12 @@ class Payment(models.Model):
         default=Type.PAYMENT,
         verbose_name="Loại giao dịch",
     )
-    note = models.CharField(max_length=255, blank=True, default="", verbose_name="Ghi chú")
+    note = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        verbose_name="Ghi chú",
+    )
 
     class Meta:
         ordering = ["-paid_at"]
@@ -226,7 +267,7 @@ class Payment(models.Model):
 
 
 # ==============================================================================
-# LOGIC NGHIỆP VỤ CHUẨN BỊ SẴN (TÍNH TỔNG HÓA ĐƠN & KIỂM TRA THANH TOÁN)
+# LOGIC NGHIỆP VỤ CHUẨN BỊ SẴN (TÍNH TỔNG HÓA ĐƠN & KIỂM TRA THANH TOÁN P1)
 # ==============================================================================
 def calculate_invoice_totals(line_amounts, discount_amount=Decimal("0"), discount_reason=""):
     subtotal = sum((Decimal(str(x)) for x in line_amounts), Decimal("0"))
@@ -247,12 +288,12 @@ def calculate_invoice_totals(line_amounts, discount_amount=Decimal("0"), discoun
 
 
 def validate_payment_p1(invoice_status, payment_amount, invoice_total, user_role):
-    if user_role not in ("cashier", "receptionist"):
+    if user_role != "cashier":
         raise ValidationError("Chỉ thu ngân (cashier) mới có quyền ghi nhận thanh toán.")
-    if invoice_status == "paid":
+    if invoice_status == "PAID":
         raise ValidationError("Hóa đơn đã thanh toán, không được chỉnh sửa hoặc thu thêm.")
-    if invoice_status == "cancelled":
-        raise ValidationError("Hóa đơn đã hủy, không thể ghi nhận thanh toán.")
+    if invoice_status in ("CANCELLED", "REFUNDED"):
+        raise ValidationError("Hóa đơn đã hủy hoặc đã hoàn tiền, không thể ghi nhận thanh toán.")
     if Decimal(str(payment_amount)) != Decimal(str(invoice_total)):
         raise ValidationError("Bản demo yêu cầu thanh toán đủ một lần đúng bằng tổng tiền hóa đơn.")
     return True
