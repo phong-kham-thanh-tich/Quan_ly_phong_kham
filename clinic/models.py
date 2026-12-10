@@ -1,7 +1,9 @@
-﻿from django.core.exceptions import ValidationError
+﻿# python manage.py check
+# python manage.py shell -c "import datetime; from django.core.exceptions import ValidationError; from clinic.models import Employee, Service, WorkSchedule; emp = Employee.objects.filter(job_title='doctor').first() or Employee.objects.create(code='BS_TEST', full_name='BS Test', dob=datetime.date(1990,1,1), gender='male', phone='0900000000', email='bs@test.vn', address='QN', hire_date=datetime.date(2024,1,1), job_title='doctor', specialty='Nha tong quat', license_no='CCHN-01'); s = Service(code='DV_TEST', name='Kham', duration_minutes=30, price=150000); s.full_clean(); w1 = WorkSchedule(employee=emp, work_date=datetime.date(2026,12,15), shift='Sang', start_time=datetime.time(8,0), end_time=datetime.time(10,0)); w1.full_clean(); print('OK_BASE')"
+from decimal import Decimal
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
-
 
 class Employee(models.Model):
     """
@@ -10,7 +12,6 @@ class Employee(models.Model):
     giấy phép hành nghề và trạng thái làm việc.
     Không liên kết trực tiếp với User trong giai đoạn P1.
     """
-
     class Gender(models.TextChoices):
         MALE = "male", "Nam"
         FEMALE = "female", "Nữ"
@@ -117,15 +118,12 @@ class Employee(models.Model):
         verbose_name_plural = "Danh sách nhân viên"
         ordering = ["code"]
 
-
 class Service(models.Model):
     """
     Model danh mục dịch vụ nha khoa và bảng giá của phòng khám.
-
     Lưu mã dịch vụ, tên dịch vụ, mô tả, thời lượng dự kiến (phút),
-    đơn giá và trạng thái sử dụng để phục vụ tra cứu, đặt lịch và lập hóa đơn.
+    đơn giá (VNĐ) và trạng thái sử dụng để phục vụ tra cứu, đặt lịch và lập hóa đơn.
     """
-
     class Status(models.TextChoices):
         ACTIVE = "ACTIVE", "Đang sử dụng"
         INACTIVE = "INACTIVE", "Ngừng sử dụng"
@@ -150,7 +148,7 @@ class Service(models.Model):
     )
     price = models.DecimalField(
         max_digits=12,
-        decimal_places=2,
+        decimal_places=0,
         verbose_name="Đơn giá",
     )
     status = models.CharField(
@@ -173,10 +171,41 @@ class Service(models.Model):
         verbose_name = "Dịch vụ"
         verbose_name_plural = "Danh mục dịch vụ"
         ordering = ["code"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(price__gte=0),
+                name="service_price_gte_0",
+            ),
+            models.CheckConstraint(
+                condition=Q(duration_minutes__gt=0),
+                name="service_duration_minutes_gt_0",
+            ),
+        ]
+
+    def clean(self):
+        """
+        Kiểm tra đơn giá không âm và thời lượng dự kiến lớn hơn 0.
+        """
+        super().clean()
+        errors = {}
+
+        if self.price is not None and self.price < Decimal("0"):
+            errors["price"] = "Đơn giá không được nhỏ hơn 0 VNĐ."
+
+        if self.duration_minutes is not None and self.duration_minutes <= 0:
+            errors["duration_minutes"] = (
+                "Thời lượng dự kiến phải lớn hơn 0 phút."
+            )
+
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.code} - {self.name} ({self.price:,} VNĐ)"
-
 
 class WorkSchedule(models.Model):
     """
@@ -185,7 +214,6 @@ class WorkSchedule(models.Model):
     Kiểm tra tính hợp lệ của khung giờ (giờ kết thúc sau giờ bắt đầu)
     và phát hiện trùng hoặc chồng lấn khung giờ của cùng nhân viên trong ngày.
     """
-
     class Status(models.TextChoices):
         SCHEDULED = "SCHEDULED", "Đã xếp lịch"
         CANCELLED = "CANCELLED", "Đã hủy"
