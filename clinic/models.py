@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 
+
 class Employee(models.Model):
     """
     Hồ sơ nhân viên phòng khám nha khoa Thành Tích.
@@ -109,6 +110,10 @@ class Employee(models.Model):
         if errors:
             raise ValidationError(errors)
 
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.code} - {self.full_name}"
 
@@ -117,6 +122,7 @@ class Employee(models.Model):
         verbose_name = "Nhân viên"
         verbose_name_plural = "Danh sách nhân viên"
         ordering = ["code"]
+
 
 class Service(models.Model):
     """
@@ -206,6 +212,7 @@ class Service(models.Model):
 
     def __str__(self):
         return f"{self.code} - {self.name} ({self.price:,} VNĐ)"
+
 
 class WorkSchedule(models.Model):
     """
