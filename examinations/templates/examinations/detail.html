@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phiếu khám #{{ examination.queue_number }} - Nha khoa Thành Tích</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <a href="{% url 'examinations:queue' %}" class="text-decoration-none">&larr; Quay lại hàng đợi</a>
+            <h3 class="mt-1 mb-0">
+                Phiếu khám STT #{{ examination.queue_number }}
+                <small class="text-muted fs-6">({{ examination.queue_date|date:"d/m/Y" }})</small>
+            </h3>
+        </div>
+        <div class="d-flex gap-2">
+            {% if examination.status == "WAITING" %}
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="start">
+                    <button type="submit" class="btn btn-info text-white fw-semibold">Bắt đầu khám</button>
+                </form>
+            {% endif %}
+
+            {% if not is_locked %}
+                <form method="post" action="{% url 'examinations:complete' examination.pk %}"
+                      onsubmit="return confirm('Xác nhận hoàn tất lượt khám này? Sau khi hoàn tất sẽ không thể sửa hồ sơ hoặc dịch vụ.');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success fw-semibold">Hoàn tất lượt khám</button>
+                </form>
+            {% else %}
+                <span class="badge bg-success fs-6 py-2 px-3">{{ examination.get_status_display }}</span>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Thông tin hành chính lấy qua Appointment của N1 -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body row">
+            <div class="col-md-4"><strong>Bệnh nhân:</strong> {{ examination.appointment.patient }}</div>
+            <div class="col-md-4"><strong>Bác sĩ phụ trách:</strong> {{ examination.appointment.doctor|default:"—" }}</div>
+            <div class="col-md-4">
+                <strong>Check-in:</strong> {{ examination.checked_in_at|date:"H:i" }}
+                {% if examination.started_at %} | <strong>Bắt đầu:</strong> {{ examination.started_at|date:"H:i" }}{% endif %}
+                {% if examination.completed_at %} | <strong>Hoàn tất:</strong> {{ examination.completed_at|date:"H:i" }}{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Cột trái: EXM-02 & EXM-04 Hồ sơ khám lâm sàng -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold">Hồ sơ khám lâm sàng</div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="save">
+                        <div class="mb-3">
+                            <label class="form-label">Lý do đến khám</label>
+                            <textarea name="chief_complaint" class="form-control" rows="2" {% if is_locked %}disabled{% endif %}>{{ examination.chief_complaint }}</textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Kết quả thăm khám</label>
+                            <textarea name="clinical_findings" class="form-control" rows="3" {% if is_locked %}disabled{% endif %}>{{ examination.clinical_findings }}</textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Chẩn đoán <span class="text-danger">*</span></label>
+                            <textarea name="diagnosis" class="form-control" rows="2" required {% if is_locked %}disabled{% endif %}>{{ examination.diagnosis }}</textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Kế hoạch điều trị</label>
+                            <textarea name="treatment_plan" class="form-control" rows="2" {% if is_locked %}disabled{% endif %}>{{ examination.treatment_plan }}</textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Ghi chú</label>
+                            <textarea name="notes" class="form-control" rows="2" {% if is_locked %}disabled{% endif %}>{{ examination.notes }}</textarea>
+                        </div>
+                        {% if not is_locked %}
+                            <button type="submit" class="btn btn-primary">Lưu kết quả khám</button>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột phải: EXM-03 Dịch vụ điều trị thực tế (Đầu vào cho N4 lập hóa đơn) -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold">Dịch vụ điều trị đã thực hiện</div>
+                <div class="card-body">
+                    {% if not is_locked %}
+                    <form method="post" action="{% url 'examinations:add_service' examination.pk %}" class="row g-2 mb-4">
+                        {% csrf_token %}
+                        <div class="col-md-6">
+                            <select name="service_id" class="form-select" required>
+                                <option value="">-- Chọn dịch vụ --</option>
+                                {% for srv in available_services %}
+                                    <option value="{{ srv.id }}">{{ srv }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <input type="number" name="quantity" class="form-control" value="1" min="1" required placeholder="SL">
+                        </div>
+                        <div class="col-md-3">
+                            <input type="text" name="tooth_position" class="form-control" placeholder="Vị trí răng">
+                        </div>
+                        <div class="col-md-9">
+                            <input type="text" name="notes" class="form-control" placeholder="Ghi chú dịch vụ (nếu có)">
+                        </div>
+                        <div class="col-md-3 d-grid">
+                            <button type="submit" class="btn btn-outline-primary">Thêm</button>
+                        </div>
+                    </form>
+                    {% endif %}
+
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Dịch vụ</th>
+                                    <th class="text-center">Răng</th>
+                                    <th class="text-center">SL</th>
+                                    <th class="text-end">Đơn giá (VNĐ)</th>
+                                    <th class="text-end">Thành tiền</th>
+                                    {% if not is_locked %}<th></th>{% endif %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in examination_services %}
+                                <tr>
+                                    <td>
+                                        {{ item.service }}
+                                        {% if item.notes %}<br><small class="text-muted">{{ item.notes }}</small>{% endif %}
+                                    </td>
+                                    <td class="text-center">{{ item.tooth_position|default:"—" }}</td>
+                                    <td class="text-center">{{ item.quantity }}</td>
+                                    <td class="text-end">{{ item.unit_price }}</td>
+                                    <td class="text-end fw-semibold">{{ item.subtotal }}</td>
+                                    {% if not is_locked %}
+                                    <td class="text-center">
+                                        <form method="post" action="{% url 'examinations:remove_service' examination.pk item.id %}">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">&times;</button>
+                                        </form>
+                                    </td>
+                                    {% endif %}
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-3">Chưa ghi nhận dịch vụ nào.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-light">
+                                    <th colspan="4" class="text-end">Tổng tạm tính:</th>
+                                    <th class="text-end text-primary">{{ total_amount }} VNĐ</th>
+                                    {% if not is_locked %}<th></th>{% endif %}
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
