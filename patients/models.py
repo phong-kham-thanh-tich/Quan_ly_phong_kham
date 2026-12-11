@@ -1,9 +1,11 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Q
 from django.utils import timezone
+from uuid import uuid4
+
 
 
 phone_validator = RegexValidator(
@@ -135,16 +137,32 @@ class Patient(models.Model):
                 )
 
     def save(self, *args, **kwargs):
-        if self.status == self.Status.REVOKED and self.revoked_at is None:
-            self.revoked_at = timezone.now()
-        elif self.status == self.Status.ACTIVE:
-            self.revoked_at = None
+        using = kwargs.get("using")
 
-        update_fields = kwargs.get("update_fields")
-        if update_fields is not None and "status" in update_fields:
-            kwargs["update_fields"] = set(update_fields) | {"revoked_at"}
+        # Nếu đã có mã bệnh nhân thì lưu bình thường.
+        if self.code:
+            return super().save(*args, **kwargs)
 
-        super().save(*args, **kwargs)
+        # Hồ sơ đã tồn tại nhưng chưa có mã.
+        if self.pk is not None:
+            self.code = f"BN-{self.pk:06d}"
+
+            update_fields = kwargs.get("update_fields")
+            if update_fields is not None:
+                kwargs["update_fields"] = set(update_fields) | {"code"}
+
+            return super().save(*args, **kwargs)
+
+        # Hồ sơ mới: tạo mã tạm duy nhất trước khi lưu.
+        with transaction.atomic(using=using):
+            self.code = f"TMP-{uuid4().hex[:12]}"
+            kwargs.pop("update_fields", None)
+
+            super().save(*args, **kwargs)
+
+            # Sau khi có PK, đổi mã tạm thành mã chính thức.
+            self.code = f"BN-{self.pk:06d}"
+            super().save(using=using, update_fields=["code"])
 
     def __str__(self):
         return f"{self.code or 'Chưa cấp mã'} - {self.full_name}"
