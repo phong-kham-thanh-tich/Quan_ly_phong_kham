@@ -1,0 +1,486 @@
+
+/* ============================================
+   STAFF LOGIN - NHA KHOA THANH TICH
+   ============================================ */
+
+.staff-login-page {
+    color-scheme: light;
+
+    --staff-ink: #123332;
+    --staff-deep: #0b2625;
+    --staff-teal: #166a67;
+    --staff-teal-soft: #dcecea;
+    --staff-gold: #c8a24e;
+    --staff-gold-soft: #f4ead6;
+    --staff-cream: #faf7f1;
+    --staff-muted: #5f6e6d;
+    --staff-error: #b3403a;
+
+    margin: 0;
+    padding: 32px 16px;
+    min-height: 100vh;
+
+    display: grid;
+    place-items: center;
+
+    color: var(--staff-ink);
+
+    font-family: "Be Vietnam Pro", sans-serif;
+    line-height: 1.6;
+
+    background:
+        radial-gradient(
+            circle at 90% 0,
+            var(--staff-teal-soft),
+            transparent 45%
+        ),
+        radial-gradient(
+            circle at 0 100%,
+            var(--staff-gold-soft),
+            transparent 40%
+        ),
+        var(--staff-cream);
+}
+
+.staff-login-page *,
+.staff-login-page *::before,
+.staff-login-page *::after {
+    box-sizing: border-box;
+}
+
+.staff-login-page [hidden] {
+    display: none !important;
+}
+
+.staff-login-page a {
+    text-decoration: none;
+    color: inherit;
+}
+
+.staff-login-page button,
+.staff-login-page input {
+    font: inherit;
+}
+
+/* Main layout */
+
+.staff-login-wrap {
+    width: min(1000px, 100%);
+
+    display: grid;
+    grid-template-columns: 1.05fr .95fr;
+
+    gap: 56px;
+    align-items: center;
+}
+
+/* Brand */
+
+.staff-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+
+    margin-bottom: 44px;
+
+    font-family: "Playfair Display", serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.staff-brand:hover {
+    text-decoration: none;
+}
+
+.staff-brand-mark {
+    width: 46px;
+    height: 46px;
+
+    border-radius: 50% 50% 50% 4px;
+
+    background: linear-gradient(
+        140deg,
+        var(--staff-teal),
+        var(--staff-deep)
+    );
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    transform: rotate(-6deg);
+
+    box-shadow: 0 8px 18px rgba(22, 106, 103, .35);
+}
+
+.staff-brand-mark svg {
+    width: 24px;
+    height: 24px;
+
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1.7;
+    stroke-linejoin: round;
+}
+
+.staff-brand-name small {
+    display: block;
+
+    font-family: "Be Vietnam Pro", sans-serif;
+    font-size: .62rem;
+    font-weight: 500;
+
+    letter-spacing: 3.5px;
+    text-transform: uppercase;
+
+    color: var(--staff-gold);
+}
+
+/* Introduction */
+
+.staff-kicker {
+    font-size: .76rem;
+    font-weight: 700;
+
+    letter-spacing: 3px;
+    text-transform: uppercase;
+
+    color: var(--staff-teal);
+}
+
+.staff-intro-content h1 {
+    font-family: "Playfair Display", serif;
+
+    font-size: clamp(2rem, 4vw, 3rem);
+    line-height: 1.2;
+    font-weight: 600;
+
+    margin: 14px 0 18px;
+}
+
+.staff-intro-content h1 em {
+    font-style: italic;
+    font-weight: 500;
+
+    color: var(--staff-teal);
+
+    background: linear-gradient(
+        transparent 68%,
+        var(--staff-gold-soft) 68%
+    );
+}
+
+.staff-lead {
+    color: var(--staff-muted);
+    max-width: 420px;
+    font-size: .96rem;
+}
+
+.staff-intro-decoration {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    margin-top: 35px;
+
+    color: var(--staff-gold);
+}
+
+.staff-intro-decoration span {
+    width: 36px;
+    height: 1px;
+    background: var(--staff-gold);
+}
+
+.staff-intro-decoration svg {
+    width: 24px;
+    height: 24px;
+
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+}
+
+.staff-intro-caption {
+    margin-top: 12px;
+    color: var(--staff-muted);
+    font-size: .76rem;
+    letter-spacing: .3px;
+}
+
+/* Login card */
+
+.staff-login-card {
+    background: #fff;
+
+    border: 1px solid #eee5d6;
+
+    border-radius: 36px 36px 110px 36px;
+
+    box-shadow: 0 24px 60px rgba(11, 38, 37, .14);
+
+    padding: 38px 36px 56px;
+
+    width: 100%;
+}
+
+.staff-login-card h2 {
+    font-family: "Playfair Display", serif;
+    font-size: 1.65rem;
+    font-weight: 600;
+
+    margin: 0 0 8px;
+}
+
+.staff-form-description {
+    color: var(--staff-muted);
+    font-size: .82rem;
+    margin-bottom: 20px;
+}
+
+/* Fields */
+
+.staff-field {
+    margin-top: 16px;
+}
+
+.staff-field label {
+    display: block;
+
+    font-size: .78rem;
+    font-weight: 600;
+
+    color: var(--staff-muted);
+
+    margin-bottom: 6px;
+}
+
+.staff-field input {
+    width: 100%;
+    min-width: 0;
+
+    padding: 12px 15px;
+
+    border: 1.5px solid #e7dfcf;
+    border-radius: 14px;
+
+    background: #fdfbf7;
+
+    color: var(--staff-ink);
+
+    font-size: .92rem;
+
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.staff-field input:focus {
+    outline: none;
+
+    border-color: var(--staff-teal);
+
+    box-shadow: 0 0 0 4px rgba(22, 106, 103, .12);
+}
+
+.staff-password-wrap {
+    position: relative;
+}
+
+.staff-password-wrap input {
+    padding-right: 65px;
+}
+
+/* Links and buttons */
+
+.staff-link-button {
+    background: none;
+    border: 0;
+
+    color: var(--staff-teal);
+
+    font-size: .85rem;
+    font-weight: 600;
+
+    padding: 4px 8px;
+
+    cursor: pointer;
+}
+
+.staff-link-button:hover {
+    color: var(--staff-deep);
+    text-decoration: underline;
+}
+
+.staff-link-button:focus-visible,
+.staff-submit-button:focus-visible {
+    outline: 2px solid var(--staff-teal);
+    outline-offset: 3px;
+}
+
+.staff-eye-button {
+    position: absolute;
+    right: 6px;
+    top: 9px;
+}
+
+.staff-submit-button {
+    width: 100%;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+
+    margin: 12px 0 10px;
+
+    padding: 14px;
+
+    border: 0;
+    border-radius: 60px;
+
+    background: linear-gradient(
+        135deg,
+        #d9b46a,
+        var(--staff-gold)
+    );
+
+    color: #2a2113;
+
+    font-weight: 700;
+
+    box-shadow: 0 10px 24px rgba(200, 162, 78, .35);
+
+    cursor: pointer;
+
+    transition: transform .2s, box-shadow .2s;
+}
+
+.staff-submit-button:hover {
+    transform: translateY(-2px);
+
+    box-shadow: 0 14px 30px rgba(200, 162, 78, .45);
+}
+
+.staff-submit-button span {
+    font-size: 18px;
+}
+
+/* Form footer */
+
+.staff-form-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.staff-form-bottom a {
+    color: var(--staff-muted);
+    font-size: .8rem;
+}
+
+.staff-form-bottom a:hover {
+    color: var(--staff-teal);
+}
+
+.staff-login-message {
+    min-height: 1.6em;
+    margin-top: 8px;
+
+    color: var(--staff-muted);
+    font-size: .78rem;
+}
+
+/* Errors */
+
+.staff-alert {
+    padding: 12px 14px;
+
+    border-radius: 12px;
+
+    background: #fff1ef;
+    border: 1px solid #f1d1cb;
+
+    color: var(--staff-error);
+
+    font-size: .82rem;
+}
+
+.staff-alert p + p {
+    margin-top: 4px;
+}
+
+.staff-field-error {
+    margin-top: 5px;
+
+    color: var(--staff-error);
+    font-size: .76rem;
+}
+
+/* Note */
+
+.staff-demo-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+
+    margin-top: 24px;
+    padding-top: 17px;
+
+    border-top: 1px solid #f0e9db;
+}
+
+.staff-demo-note p {
+    color: var(--staff-muted);
+    font-size: .73rem;
+}
+
+.staff-demo-icon {
+    color: var(--staff-gold);
+    font-size: 17px;
+    flex: none;
+}
+
+/* Responsive */
+
+@media (max-width: 760px) {
+
+    .staff-login-page {
+        padding: 25px 16px;
+    }
+
+    .staff-login-wrap {
+        grid-template-columns: 1fr;
+        gap: 28px;
+
+        max-width: 480px;
+    }
+
+    .staff-brand {
+        margin-bottom: 24px;
+    }
+
+    .staff-intro-content h1 {
+        font-size: 2.2rem;
+    }
+
+    .staff-login-card {
+        padding: 30px 25px 40px;
+        border-radius: 28px 28px 70px 28px;
+    }
+
+}
+
+@media (max-width: 380px) {
+
+    .staff-login-card {
+        padding-inline: 20px;
+    }
+
+    .staff-form-bottom {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+}

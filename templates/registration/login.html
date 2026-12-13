@@ -1,15 +1,205 @@
-{% extends "base.html" %}
-{% block title %}Đăng nhập · Phòng khám Thành Tích{% endblock %}
+
+{% extends "public_base.html" %}
+
+{% block title %}Đăng nhập khách hàng | Nha khoa Thành Tích{% endblock %}
+
 {% block content %}
-<section class="form-card">
-    <h1>Đăng nhập</h1>
-    <p class="muted">Đăng nhập bằng tài khoản được cấp.</p>
-    {% if form.errors %}<p class="error">Tên đăng nhập hoặc mật khẩu chưa chính xác. Vui lòng thử lại.</p>{% endif %}
-    <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-        <button class="primary-button" type="submit">Đăng nhập</button>
-    </form>
+
+<section class="customer-auth">
+    <div class="public-container customer-auth-grid">
+
+        <div class="customer-auth-intro">
+            <span class="public-eyebrow">CỔNG KHÁCH HÀNG</span>
+
+            <h1>
+                Chào mừng bạn
+                <em>trở lại!</em>
+            </h1>
+
+            <p>
+                Đăng nhập để quản lý hồ sơ bệnh nhân,
+                theo dõi lịch hẹn và đồng hành cùng Nha khoa
+                Thành Tích trong hành trình chăm sóc nụ cười.
+            </p>
+
+            <div class="customer-auth-illustration">
+                <div class="customer-auth-circle">
+                    <svg viewBox="0 0 120 120" aria-hidden="true">
+                        <circle cx="60" cy="60" r="54"
+                            fill="#fff" stroke="#B5E3DC"
+                            stroke-width="3"/>
+
+                        <g transform="translate(28 27)"
+                           fill="none" stroke="#166A67"
+                           stroke-width="3.5"
+                           stroke-linejoin="round"
+                           stroke-linecap="round">
+
+                            <path d="M32 12C27 8 17 6 12 13
+                            S10 29 13 35s3 22 9 22
+                            4-15 10-15 5 15 10 15
+                            6-16 9-22 6-15 1-22
+                            -15-5-20-1Z"/>
+
+                            <path d="M18 19c2-3.5 5-4.5 9-2.5"/>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="customer-auth-note">
+                <span>✦</span>
+                Chăm sóc nụ cười bắt đầu từ sự quan tâm.
+            </div>
+        </div>
+
+
+        <div class="customer-auth-card">
+
+            <h2>Đăng nhập tài khoản</h2>
+
+            <p class="customer-auth-description">
+                Vui lòng nhập thông tin tài khoản của bạn.
+            </p>
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="customer-auth-error" role="alert">
+                        {% for error in form.non_field_errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="customer-auth-field">
+                    <label for="{{ form.username.id_for_label }}">
+                        Số điện thoại
+                    </label>
+
+                    {{ form.username }}
+
+                    {% for error in form.username.errors %}
+                        <p class="customer-auth-field-error">
+                            {{ error }}
+                        </p>
+                    {% endfor %}
+                </div>
+
+
+                <div class="customer-auth-field">
+                    <label for="{{ form.password.id_for_label }}">
+                        Mật khẩu
+                    </label>
+
+                    <div class="customer-auth-password">
+                        {{ form.password }}
+
+                        <button
+                            type="button"
+                            id="customer-eye"
+                            class="customer-auth-eye"
+                            aria-label="Hiện mật khẩu"
+                            aria-pressed="false">
+                            Hiện
+                        </button>
+                    </div>
+
+                    {% for error in form.password.errors %}
+                        <p class="customer-auth-field-error">
+                            {{ error }}
+                        </p>
+                    {% endfor %}
+                </div>
+
+
+                {% if next %}
+                    <input type="hidden" name="next" value="{{ next }}">
+                {% endif %}
+
+
+                <div class="customer-auth-forgot">
+                    <button
+                        type="button"
+                        id="customer-forgot"
+                        class="customer-auth-text-button"
+                        aria-expanded="false"
+                        aria-controls="customer-help">
+                        Quên mật khẩu?
+                    </button>
+                </div>
+
+                <p id="customer-help"
+                   class="customer-auth-help"
+                   hidden>
+                    Vui lòng liên hệ phòng khám để được hỗ trợ
+                    cấp lại mật khẩu.
+                </p>
+
+
+                <button type="submit" class="customer-auth-submit">
+                    Đăng nhập
+                    <span>→</span>
+                </button>
+
+            </form>
+
+
+            <div class="customer-auth-register">
+                Chưa có tài khoản?
+
+                <a href="{% url 'accounts:register' %}">
+                    Đăng ký ngay
+                </a>
+            </div>
+
+            <a href="{% url 'core:home' %}"
+               class="customer-auth-home">
+                ← Trở về trang chủ
+            </a>
+
+        </div>
+
+    </div>
 </section>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const password = document.getElementById("id_password");
+    const eye = document.getElementById("customer-eye");
+
+    const forgot = document.getElementById("customer-forgot");
+    const help = document.getElementById("customer-help");
+
+    eye.addEventListener("click", function () {
+
+        const isHidden = password.type === "password";
+
+        password.type = isHidden ? "text" : "password";
+
+        eye.textContent = isHidden ? "Ẩn" : "Hiện";
+
+        eye.setAttribute(
+            "aria-label",
+            isHidden ? "Ẩn mật khẩu" : "Hiện mật khẩu"
+        );
+
+        eye.setAttribute("aria-pressed", String(isHidden));
+    });
+
+    forgot.addEventListener("click", function () {
+
+        help.hidden = !help.hidden;
+
+        forgot.setAttribute(
+            "aria-expanded",
+            String(!help.hidden)
+        );
+    });
+
+});
+</script>
+
 {% endblock %}

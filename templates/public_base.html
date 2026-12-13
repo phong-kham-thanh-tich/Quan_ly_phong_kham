@@ -1,0 +1,188 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#faf7f1">
+    <title>{% block title %}Nha khoa Thành Tích{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'css/public_home.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="clinic-public-body">
+    <svg class="clinic-svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <symbol id="clinic-i-tooth" viewBox="0 0 24 24"><path d="M12 3.2c-3.6 0-6.2 2.3-6.2 5.9 0 2.7 1.2 4.2 1.5 6.9.2 1.7.5 4.3 2 4.3 1.4 0 1.1-3.1 1.9-3.1s.7 3.1 1.9 3.1 1.2-3.1 1.9-3.1 0 3.1 1.9 3.1c1.5 0 1.8-2.6 2-4.3.3-2.7 1.5-4.2 1.5-6.9 0-3.6-2.8-6-6.4-6z"/></symbol>
+        <symbol id="clinic-i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4zM18.5 16.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+        <symbol id="clinic-i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8V6.5M16 2.8V6.5"/></symbol>
+        <symbol id="clinic-i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+        <symbol id="clinic-i-shield" viewBox="0 0 24 24"><path d="M12 3l7 2.8v5.4c0 4.6-3 7.6-7 9.3-4-1.7-7-4.7-7-9.3V5.8z"/><path d="M9 11.8l2.2 2.2 4-4.2"/></symbol>
+        <symbol id="clinic-i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2c1 1.1 2.2 1.7 3.5 1.7s2.5-.6 3.5-1.7M9 9.8h.01M15 9.8h.01"/></symbol>
+        <symbol id="clinic-i-phone" viewBox="0 0 24 24"><path d="M5.5 4h3l1.8 4.2-2.2 1.7a12 12 0 0 0 5 5l1.7-2.2L19.5 14v3a2 2 0 0 1-2.2 2A15.5 15.5 0 0 1 5 6.2 2 2 0 0 1 5.5 4z"/></symbol>
+        <symbol id="clinic-i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2.2"/></symbol>
+        <symbol id="clinic-i-pin" viewBox="0 0 24 24"><path d="M12 21.5s7-5.8 7-11a7 7 0 1 0-14 0c0 5.2 7 11 7 11z"/><circle cx="12" cy="10.3" r="2.6"/></symbol>
+        <symbol id="clinic-i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></symbol>
+        <symbol id="clinic-i-heart" viewBox="0 0 24 24"><path d="M20.8 8.7c0 5.1-8.8 11-8.8 11s-8.8-5.9-8.8-11A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.6z"/></symbol>
+    </svg>
+
+    <header class="clinic-header" id="clinicHeader">
+        <div class="clinic-container clinic-navbar">
+            <a href="{% url 'core:home' %}" class="clinic-brand" aria-label="Nha khoa Thành Tích - Trang chủ">
+                <span class="clinic-brand-mark"><svg class="clinic-icon"><use href="#clinic-i-tooth"></use></svg></span>
+                <span class="clinic-brand-name">Thành Tích<small>NHA KHOA</small></span>
+            </a>
+
+            <nav class="clinic-nav" id="clinicNav" aria-label="Điều hướng chính">
+                <a href="#trang-chu">Trang chủ</a>
+                <a href="#dich-vu">Dịch vụ</a>
+                <a href="#tai-sao">Về chúng tôi</a>
+                <a href="#quy-trinh">Quy trình</a>
+                <a href="#dat-lich">Đặt lịch</a>
+            </nav>
+
+
+
+<div class="clinic-header-actions">
+
+    {% if user.is_authenticated %}
+
+        <span class="clinic-user-greeting">
+            Xin chào, {{ user.get_username }}
+        </span>
+
+        <a class="clinic-login-link"
+           href="{% url 'accounts:password_change' %}">
+            Đổi mật khẩu
+        </a>
+
+        <form method="post"
+              action="{% url 'accounts:logout' %}"
+              class="clinic-logout-form">
+            {% csrf_token %}
+            <button type="submit" class="clinic-logout-button">
+                Đăng xuất
+            </button>
+        </form>
+
+    {% else %}
+
+        <a class="clinic-login-link"
+           href="{% url 'accounts:login' %}">
+            Đăng nhập
+        </a>
+
+        <a class="clinic-login-link"
+           href="{% url 'accounts:register' %}">
+            Đăng ký
+        </a>
+
+    {% endif %}
+
+    <a class="clinic-btn clinic-btn-gold clinic-header-cta"
+       href="{% url 'appointments:index' %}">
+        Đặt lịch khám
+        <svg class="clinic-icon">
+            <use href="#clinic-i-arrow"></use>
+        </svg>
+    </a>
+
+</div>
+
+            <button class="clinic-hamburger" id="clinicHamburger" type="button" aria-label="Mở menu" aria-expanded="false" aria-controls="clinicNav">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </header>
+
+    {% if messages %}
+        <div class="clinic-container clinic-public-messages" aria-live="polite">
+            {% for message in messages %}
+                <p class="message {{ message.tags }}">{{ message }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="clinic-footer" id="lien-he">
+        <div class="clinic-container clinic-footer-grid">
+            <div class="clinic-footer-brand-col">
+                <a href="{% url 'core:home' %}" class="clinic-brand clinic-footer-brand">
+                    <span class="clinic-brand-mark"><svg class="clinic-icon"><use href="#clinic-i-tooth"></use></svg></span>
+                    <span class="clinic-brand-name">Thành Tích<small>NHA KHOA</small></span>
+                </a>
+                <p>Nơi hành trình chăm sóc nụ cười bắt đầu bằng sự lắng nghe, tư vấn và đồng hành.</p>
+            </div>
+            <div>
+                <h4>Khám phá</h4>
+                <ul>
+                    <li><a href="#trang-chu">Trang chủ</a></li>
+                    <li><a href="#dich-vu">Dịch vụ</a></li>
+                    <li><a href="#tai-sao">Về chúng tôi</a></li>
+                    <li><a href="#quy-trinh">Quy trình</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>Dành cho khách hàng</h4>
+                <ul>
+                    <li><a href="{% url 'appointments:index' %}">Đặt lịch khám</a></li>
+                    <li><a href="{% url 'accounts:register' %}">Đăng ký tài khoản</a></li>
+                    <li><a href="{% url 'accounts:login' %}">Đăng nhập</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>Thông tin</h4>
+                <p class="clinic-footer-note">Thông tin địa chỉ, hotline và giờ làm việc sẽ được bổ sung theo dữ liệu chính thức của phòng khám.</p>
+            </div>
+        </div>
+        <div class="clinic-footer-bottom">© {% now "Y" %} Nha khoa Thành Tích. Dự án quản lý phòng khám nha khoa.</div>
+    </footer>
+
+    <script>
+    (() => {
+        const header = document.getElementById('clinicHeader');
+        const hamburger = document.getElementById('clinicHamburger');
+        const nav = document.getElementById('clinicNav');
+
+        const updateHeader = () => {
+            if (header) header.classList.toggle('is-scrolled', window.scrollY > 35);
+        };
+        updateHeader();
+        window.addEventListener('scroll', updateHeader, { passive: true });
+
+        if (hamburger && nav) {
+            hamburger.addEventListener('click', () => {
+                const isOpen = nav.classList.toggle('is-open');
+                hamburger.setAttribute('aria-expanded', String(isOpen));
+            });
+            nav.querySelectorAll('a').forEach(link => {
+                link.addEventListener('click', () => {
+                    nav.classList.remove('is-open');
+                    hamburger.setAttribute('aria-expanded', 'false');
+                });
+            });
+        }
+
+        if ('IntersectionObserver' in window) {
+            const observer = new IntersectionObserver(entries => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.12 });
+            document.querySelectorAll('.clinic-reveal').forEach(item => observer.observe(item));
+        } else {
+            document.querySelectorAll('.clinic-reveal').forEach(item => item.classList.add('is-visible'));
+        }
+    })();
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -18,17 +18,26 @@
         <a href="{% url 'patients:index' %}">Bệnh nhân</a>
         <a href="{% url 'clinic:index' %}">Cấu hình</a>
     </nav>
+
     <div class="account-nav">
         {% if user.is_authenticated %}
             <span>{{ user.get_username }}</span>
+
+            <a href="{% url 'accounts:password_change' %}">
+                Đổi mật khẩu
+            </a>
+
             <form method="post" action="{% url 'accounts:logout' %}">
                 {% csrf_token %}
-                <button class="link-button" type="submit">Đăng xuất</button>
+                <button class="link-button" type="submit">
+                    Đăng xuất
+                </button>
             </form>
         {% else %}
             <a href="{% url 'accounts:login' %}">Đăng nhập</a>
         {% endif %}
     </div>
+
 </header>
 <main class="container">
     {% if messages %}
