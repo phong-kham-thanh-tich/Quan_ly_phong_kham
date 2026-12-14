@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Chi tiết hóa đơn {{ invoice.code }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2>Hóa đơn {{ invoice.code }} — <span class="badge bg-info text-dark">{{ invoice.get_status_display }}</span></h2>
+  <div>
+    <a href="{% url 'billing:invoice_print' invoice.pk %}" target="_blank" class="btn btn-dark">In hóa đơn</a>
+    <a href="{% url 'billing:invoice_list' %}" class="btn btn-outline-secondary">Danh sách</a>
+  </div>
+</div>
+
+{% if invoice.reissue_of %}
+<div class="alert alert-warning">
+  Hóa đơn này được lập thay thế cho hóa đơn gốc:
+  <a href="{% url 'billing:invoice_detail' invoice.reissue_of.pk %}">{{ invoice.reissue_of.code }}</a>
+</div>
+{% endif %}
+
+{% if invoice.reissued_invoice %}
+<div class="alert alert-info">
+  Hóa đơn này đã được thay thế bởi hóa đơn mới:
+  <a href="{% url 'billing:invoice_detail' invoice.reissued_invoice.pk %}">{{ invoice.reissued_invoice.code }}</a>
+</div>
+{% endif %}
+
+{% if invoice.status == "CANCELLED" or invoice.status == "REFUNDED" %}
+<div class="alert alert-danger">
+  <strong>Lý do {{ invoice.get_status_display }}:</strong> {{ invoice.cancel_reason }}
+  (Thực hiện bởi {{ invoice.cancelled_by }} lúc {{ invoice.cancelled_at|date:"d/m/Y H:i" }})
+</div>
+{% endif %}
+
+<div class="card p-3 mb-3">
+  <div class="row">
+    <div class="col-md-6">
+      <strong>Bệnh nhân:</strong> {{ invoice.patient.full_name }} ({{ invoice.patient.code }})<br>
+      <strong>Số điện thoại:</strong> {{ invoice.patient.phone }}<br>
+      <strong>Địa chỉ:</strong> {{ invoice.patient.address|default:"—" }}
+    </div>
+    <div class="col-md-6">
+      <strong>Lượt khám:</strong> #{{ invoice.examination.queue_number }} ({{ invoice.examination.queue_date|date:"d/m/Y" }})<br>
+      <strong>Người lập HĐ:</strong> {{ invoice.created_by }} lúc {{ invoice.created_at|date:"d/m/Y H:i" }}<br>
+      <strong>Ghi chú:</strong> {{ invoice.note|default:"—" }}
+    </div>
+  </div>
+</div>
+
+<h4>Chi tiết dịch vụ</h4>
+<table class="table table-bordered mb-3">
+  <thead>
+    <tr>
+      <th>Tên dịch vụ</th>
+      <th>Vị trí răng</th>
+      <th>Đơn giá</th>
+      <th>Số lượng</th>
+      <th>Thành tiền</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for item in items %}
+    <tr>
+      <td>{{ item.service_name }}</td>
+      <td>{{ item.tooth_codes|default:"—" }}</td>
+      <td>{{ item.unit_price|floatformat:0 }} VNĐ</td>
+      <td>{{ item.quantity }}</td>
+      <td>{{ item.amount|floatformat:0 }} VNĐ</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr>
+      <th colspan="4" class="text-end">Tạm tính:</th>
+      <td>{{ invoice.subtotal|floatformat:0 }} VNĐ</td>
+    </tr>
+    <tr>
+      <th colspan="4" class="text-end">Giảm giá {% if invoice.discount_reason %}({{ invoice.discount_reason }}){% endif %}:</th>
+      <td>-{{ invoice.discount_amount|floatformat:0 }} VNĐ</td>
+    </tr>
+    <tr>
+      <th colspan="4" class="text-end fs-5">Tổng thanh toán:</th>
+      <th class="fs-5 text-danger">{{ invoice.total|floatformat:0 }} VNĐ</th>
+    </tr>
+  </tfoot>
+</table>
+
+{% if invoice.status == "UNPAID" %}
+<div class="row g-3 mb-4">
+  {% if request.user.role == "cashier" %}
+  <div class="col-md-6">
+    <div class="card p-3 border-success">
+      <h5 class="text-success">Thu tiền bệnh nhân ({{ invoice.total|floatformat:0 }} VNĐ)</h5>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="pay">
+        {{ payment_form.as_p }}
+        <button type="submit" class="btn btn-success w-100">Xác nhận đã thu đủ tiền</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="col-md-6">
+    <div class="card p-3">
+      <h5>Thêm dịch vụ phát sinh</h5>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_item">
+        {{ item_form.as_p }}
+        <button type="submit" class="btn btn-outline-primary">Thêm dịch vụ</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if request.user.role == "manager" %}
+<div class="row g-3 mb-4">
+  {% if invoice.status == "UNPAID" %}
+  <div class="col-md-6">
+    <div class="card p-3">
+      <h5>Quản lý duyệt giảm giá</h5>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="discount">
+        {{ discount_form.as_p }}
+        <button type="submit" class="btn btn-warning">Áp dụng giảm giá</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if invoice.status == "UNPAID" or invoice.status == "PAID" %}
+  <div class="col-md-6">
+    <div class="card p-3 border-danger">
+      <h5 class="text-danger">Quản lý hủy / hoàn tiền hóa đơn</h5>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="cancel_refund">
+        {{ cancel_form.as_p }}
+        <button type="submit" class="btn btn-danger">Xác nhận hủy / hoàn tiền</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<h4>Lịch sử giao dịch thanh toán / hoàn tiền</h4>
+<table class="table table-bordered">
+  <thead>
+    <tr>
+      <th>Thời gian</th>
+      <th>Loại giao dịch</th>
+      <th>Số tiền</th>
+      <th>Phương thức</th>
+      <th>Mã tham chiếu</th>
+      <th>Người thực hiện</th>
+      <th>Ghi chú</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in payments %}
+    <tr>
+      <td>{{ p.paid_at|date:"d/m/Y H:i" }}</td>
+      <td>{{ p.get_type_display }}</td>
+      <td>{{ p.amount|floatformat:0 }} VNĐ</td>
+      <td>{{ p.get_method_display }}</td>
+      <td>{{ p.reference_no|default:"—" }}</td>
+      <td>{{ p.received_by }}</td>
+      <td>{{ p.note|default:"—" }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7" class="text-center text-muted">Chưa có giao dịch thanh toán nào.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

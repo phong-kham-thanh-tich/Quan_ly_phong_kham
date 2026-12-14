@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Báo cáo doanh thu & hóa đơn{% endblock %}
+{% block content %}
+<h2>Báo cáo tài chính phòng khám</h2>
+
+<form method="get" class="row g-2 mb-4 card p-3 flex-row">
+  <div class="col-md-3">
+    <label class="form-label">Từ ngày</label>
+    <input type="date" name="date_from" value="{{ date_from }}" class="form-control">
+  </div>
+  <div class="col-md-3">
+    <label class="form-label">Đến ngày</label>
+    <input type="date" name="date_to" value="{{ date_to }}" class="form-control">
+  </div>
+  <div class="col-md-3">
+    <label class="form-label">Trạng thái hóa đơn</label>
+    <select name="status" class="form-select">
+      <option value="">-- Tất cả --</option>
+      {% for val, label in status_choices %}
+      <option value="{{ val }}" {% if current_status == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3 d-flex align-items-end gap-2">
+    <button type="submit" class="btn btn-primary w-100">Xem báo cáo</button>
+    <a href="{% url 'reports:dashboard' %}" class="btn btn-outline-secondary">Xóa lọc</a>
+  </div>
+</form>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card p-3">
+      <div class="text-muted">Tổng số hóa đơn</div>
+      <div class="fs-4 fw-bold">{{ report.total_invoices }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card p-3">
+      <div class="text-muted">Tổng tiền đã thu</div>
+      <div class="fs-4 fw-bold text-primary">{{ report.total_collected|floatformat:0 }} VNĐ</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card p-3">
+      <div class="text-muted">Tổng tiền đã hoàn</div>
+      <div class="fs-4 fw-bold text-danger">{{ report.total_refunded|floatformat:0 }} VNĐ</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card p-3">
+      <div class="text-muted">Doanh thu thuần</div>
+      <div class="fs-4 fw-bold text-success">{{ report.net_revenue|floatformat:0 }} VNĐ</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <h4>Thống kê số hóa đơn theo trạng thái</h4>
+    <table class="table table-bordered">
+      <thead><tr><th>Trạng thái</th><th>Số lượng</th><th>Tổng giá trị</th></tr></thead>
+      <tbody>
+        {% for row in report.invoice_stats %}
+        <tr>
+          <td>{{ row.label }}</td>
+          <td>{{ row.count }}</td>
+          <td>{{ row.total_amount|floatformat:0 }} VNĐ</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="text-center text-muted">Không có dữ liệu.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="col-md-6">
+    <h4>Thống kê theo phương thức thanh toán</h4>
+    <table class="table table-bordered">
+      <thead><tr><th>Phương thức</th><th>Lượt thu</th><th>Đã thu</th><th>Hoàn tiền</th><th>Thực nhận</th></tr></thead>
+      <tbody>
+        {% for row in report.payment_stats %}
+        <tr>
+          <td>{{ row.label }}</td>
+          <td>{{ row.collect_count }}</td>
+          <td>{{ row.collected|floatformat:0 }} VNĐ</td>
+          <td>{{ row.refunded|floatformat:0 }} VNĐ</td>
+          <td class="fw-bold">{{ row.net|floatformat:0 }} VNĐ</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-center text-muted">Không có dữ liệu.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h4>Báo cáo doanh thu theo ngày</h4>
+<table class="table table-bordered mb-4">
+  <thead><tr><th>Ngày</th><th>Số lượt thu</th><th>Tiền thu</th><th>Tiền hoàn</th><th>Doanh thu thuần</th></tr></thead>
+  <tbody>
+    {% for row in report.daily_revenue %}
+    <tr>
+      <td>{{ row.period|date:"d/m/Y" }}</td>
+      <td>{{ row.tx_count }}</td>
+      <td>{{ row.collected|floatformat:0 }} VNĐ</td>
+      <td>{{ row.refunded|floatformat:0 }} VNĐ</td>
+      <td class="fw-bold">{{ row.net_revenue|floatformat:0 }} VNĐ</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="text-center text-muted">Không có dữ liệu giao dịch.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h4>Báo cáo doanh thu theo tháng</h4>
+<table class="table table-bordered mb-4">
+  <thead><tr><th>Tháng</th><th>Số lượt thu</th><th>Tiền thu</th><th>Tiền hoàn</th><th>Doanh thu thuần</th></tr></thead>
+  <tbody>
+    {% for row in report.monthly_revenue %}
+    <tr>
+      <td>{{ row.period|date:"m/Y" }}</td>
+      <td>{{ row.tx_count }}</td>
+      <td>{{ row.collected|floatformat:0 }} VNĐ</td>
+      <td>{{ row.refunded|floatformat:0 }} VNĐ</td>
+      <td class="fw-bold">{{ row.net_revenue|floatformat:0 }} VNĐ</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="text-center text-muted">Không có dữ liệu giao dịch.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h4>Tổng hợp dịch vụ đã sử dụng (Hóa đơn đã thanh toán)</h4>
+<table class="table table-bordered">
+  <thead><tr><th>Mã DV</th><th>Tên dịch vụ</th><th>Tổng số lượng</th><th>Tổng doanh thu</th></tr></thead>
+  <tbody>
+    {% for row in report.service_summary %}
+    <tr>
+      <td>{{ row.service__code|default:"—" }}</td>
+      <td>{{ row.service_name }}</td>
+      <td>{{ row.total_qty }}</td>
+      <td class="fw-bold">{{ row.total_revenue|floatformat:0 }} VNĐ</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="4" class="text-center text-muted">Chưa có dịch vụ nào được thanh toán.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
