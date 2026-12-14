@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Danh sách hóa đơn{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2>Danh sách hóa đơn</h2>
+  <a href="{% url 'billing:dashboard' %}" class="btn btn-outline-secondary">Quay lại Dashboard</a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-5">
+    <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Tìm mã HĐ, tên bệnh nhân, SĐT...">
+  </div>
+  <div class="col-md-3">
+    <select name="status" class="form-select">
+      <option value="">-- Tất cả trạng thái --</option>
+      {% for val, label in status_choices %}
+      <option value="{{ val }}" {% if current_status == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <button type="submit" class="btn btn-primary w-100">Lọc</button>
+  </div>
+</form>
+
+<table class="table table-bordered table-striped">
+  <thead>
+    <tr>
+      <th>Mã hóa đơn</th>
+      <th>Bệnh nhân</th>
+      <th>Tạm tính</th>
+      <th>Giảm giá</th>
+      <th>Tổng tiền</th>
+      <th>Trạng thái</th>
+      <th>Ngày tạo</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for inv in invoices %}
+    <tr>
+      <td><strong>{{ inv.code }}</strong></td>
+      <td>{{ inv.patient.full_name }}<br><small class="text-muted">{{ inv.patient.phone }}</small></td>
+      <td>{{ inv.subtotal|floatformat:0 }} VNĐ</td>
+      <td>{{ inv.discount_amount|floatformat:0 }} VNĐ</td>
+      <td class="fw-bold">{{ inv.total|floatformat:0 }} VNĐ</td>
+      <td>{{ inv.get_status_display }}</td>
+      <td>{{ inv.created_at|date:"d/m/Y H:i" }}</td>
+      <td>
+        <a href="{% url 'billing:invoice_detail' inv.pk %}" class="btn btn-sm btn-outline-primary">Chi tiết</a>
+        <a href="{% url 'billing:invoice_print' inv.pk %}" target="_blank" class="btn btn-sm btn-outline-dark">In</a>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="8" class="text-center text-muted">Chưa có hóa đơn nào.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
