@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Danh sách nhân viên – Phòng khám Thành Tích{% endblock %}
+{% block content %}
+<section class="page-section">
+    <h1>Danh sách nhân viên</h1>
+    <p><a href="{% url 'clinic:employee_create' %}">+ Thêm nhân viên</a> · <a href="{% url 'clinic:index' %}">Về cấu hình</a></p>
+
+    <form method="get" class="filter-form">
+        <select name="status">
+            <option value="">-- Tất cả trạng thái --</option>
+            <option value="working" {% if status_filter == "working" %}selected{% endif %}>Đang làm việc</option>
+            <option value="temporary_leave" {% if status_filter == "temporary_leave" %}selected{% endif %}>Tạm nghỉ</option>
+            <option value="terminated" {% if status_filter == "terminated" %}selected{% endif %}>Đã nghỉ việc</option>
+        </select>
+        <button type="submit">Lọc</button>
+        <a href="{% url 'clinic:employee_list' %}">Đặt lại</a>
+    </form>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Mã NV</th>
+                <th>Họ và tên</th>
+                <th>Chức danh</th>
+                <th>Điện thoại</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for emp in employees %}
+            <tr>
+                <td>{{ emp.code }}</td>
+                <td><a href="{% url 'clinic:employee_detail' emp.pk %}">{{ emp.full_name }}</a></td>
+                <td>{{ emp.get_job_title_display }}</td>
+                <td>{{ emp.phone }}</td>
+                <td>{{ emp.get_status_display }}</td>
+                <td>
+                    <a href="{% url 'clinic:employee_detail' emp.pk %}">Chi tiết</a> |
+                    <a href="{% url 'clinic:employee_update' emp.pk %}">Sửa</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6">Chưa có hồ sơ nhân viên nào.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

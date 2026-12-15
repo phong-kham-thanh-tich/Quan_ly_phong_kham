@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Cấu hình phòng khám – Phòng khám Thành Tích{% endblock %}
+
+{% block content %}
+<section class="page-section">
+    <h1>Quản trị cấu hình phòng khám</h1>
+    <p>Khu vực quản lý danh mục dịch vụ, hồ sơ nhân viên và lịch làm việc (phối hợp N2 về tài khoản và phân quyền).</p>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h2>Dịch vụ</h2>
+            <p>Tổng số: <strong>{{ service_count }}</strong> · Đang sử dụng: <strong>{{ active_service_count }}</strong></p>
+            <a href="{% url 'clinic:service_list' %}">Quản lý dịch vụ</a> |
+            <a href="{% url 'clinic:service_create' %}">Thêm dịch vụ</a>
+        </div>
+        <div class="stat-card">
+            <h2>Nhân viên</h2>
+            <p>Tổng số: <strong>{{ employee_count }}</strong> · Đang làm việc: <strong>{{ working_employee_count }}</strong></p>
+            <a href="{% url 'clinic:employee_list' %}">Quản lý nhân viên</a> |
+            <a href="{% url 'clinic:employee_create' %}">Thêm nhân viên</a>
+        </div>
+        <div class="stat-card">
+            <h2>Lịch làm việc</h2>
+            <p>Tổng bản ghi lịch: <strong>{{ schedule_count }}</strong></p>
+            <a href="{% url 'clinic:schedule_list' %}">Xem lịch làm việc</a> |
+            <a href="{% url 'clinic:schedule_create' %}">Lập lịch mới</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

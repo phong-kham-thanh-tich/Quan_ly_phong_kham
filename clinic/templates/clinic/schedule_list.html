@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Lịch làm việc – Phòng khám Thành Tích{% endblock %}
+{% block content %}
+<section class="page-section">
+    <h1>Lịch làm việc nhân viên</h1>
+    <p><a href="{% url 'clinic:schedule_create' %}">+ Lập lịch làm việc</a> · <a href="{% url 'clinic:index' %}">Về cấu hình</a></p>
+
+    <form method="get" class="filter-form">
+        <input type="date" name="date" value="{{ selected_date }}">
+        <select name="employee">
+            <option value="">-- Tất cả nhân viên --</option>
+            {% for emp in employees %}
+                <option value="{{ emp.pk }}" {% if selected_employee == emp.pk|stringformat:"s" %}selected{% endif %}>
+                    {{ emp.code }} - {{ emp.full_name }}
+                </option>
+            {% endfor %}
+        </select>
+        <button type="submit">Lọc</button>
+        <a href="{% url 'clinic:schedule_list' %}">Đặt lại</a>
+    </form>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Ngày làm</th>
+                <th>Nhân viên</th>
+                <th>Ca</th>
+                <th>Khung giờ</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in schedules %}
+            <tr>
+                <td>{{ item.work_date|date:"d/m/Y" }}</td>
+                <td>{{ item.employee }}</td>
+                <td>{{ item.shift }}</td>
+                <td>{{ item.start_time|time:"H:i" }} – {{ item.end_time|time:"H:i" }}</td>
+                <td>{{ item.get_status_display }}</td>
+                <td>
+                    <a href="{% url 'clinic:schedule_update' item.pk %}">Sửa</a>
+                    {% if item.status == "SCHEDULED" %}
+                        <form method="post" action="{% url 'clinic:schedule_set_status' item.pk 'complete' %}" class="inline-form">
+                            {% csrf_token %}
+                            <button type="submit">Hoàn thành</button>
+                        </form>
+                        <form method="post" action="{% url 'clinic:schedule_set_status' item.pk 'cancel' %}" class="inline-form">
+                            {% csrf_token %}
+                            <button type="submit">Hủy lịch</button>
+                        </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6">Không có lịch làm việc nào khớp bộ lọc.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

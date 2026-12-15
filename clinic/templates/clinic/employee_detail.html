@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Hồ sơ nhân viên – Phòng khám Thành Tích{% endblock %}
+
+{% block content %}
+<section class="page-section">
+    <h1>{{ employee.code }} – {{ employee.full_name }}</h1>
+    {% if employee.photo %}
+        <p><img src="{{ employee.photo.url }}" alt="{{ employee.full_name }}" class="avatar-preview"></p>
+    {% endif %}
+    <dl>
+        <dt>Ngày sinh</dt>
+        <dd>{{ employee.dob|date:"d/m/Y" }}</dd>
+        <dt>Giới tính</dt>
+        <dd>{{ employee.get_gender_display }}</dd>
+        <dt>Số điện thoại</dt>
+        <dd>{{ employee.phone }}</dd>
+        <dt>Email</dt>
+        <dd>{{ employee.email }}</dd>
+        <dt>Địa chỉ</dt>
+        <dd>{{ employee.address }}</dd>
+        <dt>Ngày vào làm</dt>
+        <dd>{{ employee.hire_date|date:"d/m/Y" }}</dd>
+        <dt>Chức danh</dt>
+        <dd>{{ employee.get_job_title_display }}</dd>
+        <dt>Chuyên môn</dt>
+        <dd>{{ employee.specialty|default:"—" }}</dd>
+        <dt>Số giấy phép hành nghề</dt>
+        <dd>{{ employee.license_no|default:"—" }}</dd>
+        <dt>Trạng thái làm việc</dt>
+        <dd>{{ employee.get_status_display }}</dd>
+    </dl>
+    {% if employee.status == "terminated" %}
+        <p class="notice-warning">Nhân viên đã nghỉ việc: không xóa hồ sơ nghiệp vụ; cần phối hợp N2 khóa tài khoản đăng nhập liên kết.</p>
+    {% endif %}
+    <p>
+        <a href="{% url 'clinic:employee_update' employee.pk %}">Chỉnh sửa hồ sơ</a> |
+        <a href="{% url 'clinic:employee_list' %}">Quay lại danh sách</a>
+    </p>
+</section>
+{% endblock %}

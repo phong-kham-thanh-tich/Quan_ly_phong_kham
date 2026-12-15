@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Danh sách dịch vụ – Phòng khám Thành Tích{% endblock %}
+{% block content %}
+<section class="page-section">
+    <h1>Danh mục dịch vụ</h1>
+    <p><a href="{% url 'clinic:service_create' %}">+ Thêm dịch vụ mới</a> · <a href="{% url 'clinic:index' %}">Về cấu hình</a></p>
+
+    <form method="get" class="filter-form">
+        <input type="text" name="q" value="{{ keyword }}" placeholder="Tìm theo mã hoặc tên dịch vụ">
+        <select name="status">
+            <option value="">-- Tất cả trạng thái --</option>
+            <option value="ACTIVE" {% if status_filter == "ACTIVE" %}selected{% endif %}>Đang sử dụng</option>
+            <option value="INACTIVE" {% if status_filter == "INACTIVE" %}selected{% endif %}>Ngừng sử dụng</option>
+        </select>
+        <button type="submit">Lọc</button>
+        <a href="{% url 'clinic:service_list' %}">Đặt lại</a>
+    </form>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Mã</th>
+                <th>Tên dịch vụ</th>
+                <th>Thời lượng (phút)</th>
+                <th>Đơn giá (VNĐ)</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for service in services %}
+            <tr>
+                <td>{{ service.code }}</td>
+                <td><a href="{% url 'clinic:service_detail' service.pk %}">{{ service.name }}</a></td>
+                <td>{{ service.duration_minutes }}</td>
+                <td>{{ service.price }}</td>
+                <td>{{ service.get_status_display }}</td>
+                <td>
+                    <a href="{% url 'clinic:service_update' service.pk %}">Sửa</a>
+                    <form method="post" action="{% url 'clinic:service_toggle_status' service.pk %}" class="inline-form">
+                        {% csrf_token %}
+                        <button type="submit">
+                            {% if service.status == "ACTIVE" %}Ngừng cung cấp{% else %}Kích hoạt{% endif %}
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6">Chưa có dịch vụ nào phù hợp.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}
