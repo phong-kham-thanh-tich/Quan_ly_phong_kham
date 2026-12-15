@@ -13,24 +13,61 @@ UserModel = get_user_model()
 
 
 def _create_user(username, role=None, is_staff=False, is_superuser=False):
-    kwargs = {"password": "TestPassword@123"}
     if is_superuser:
-        user = UserModel.objects.create_superuser(
-            username=username,
-            email=f"{username}@thanhtich.vn",
-            **kwargs,
+        role = UserModel.Role.ADMIN
+
+    if role is None:
+        role = UserModel.Role.PATIENT
+
+    role_job_title_map = {
+        UserModel.Role.RECEPTIONIST: Employee.JobTitle.RECEPTIONIST,
+        UserModel.Role.CASHIER: Employee.JobTitle.CASHIER,
+        UserModel.Role.DOCTOR: Employee.JobTitle.DOCTOR,
+        UserModel.Role.MANAGER: Employee.JobTitle.MANAGER,
+        UserModel.Role.ADMIN: Employee.JobTitle.ADMIN,
+    }
+
+    employee = None
+
+    if role != UserModel.Role.PATIENT:
+        job_title = role_job_title_map.get(role)
+
+        if job_title is None:
+            raise ValueError(f"Vai trò không hợp lệ: {role}")
+
+        employee = _make_employee(
+            code=f"TEST-{username.upper()}",
+            full_name=f"Nhan vien {username}",
+            job_title=job_title,
+            specialty=(
+                "Nha khoa tong quat"
+                if job_title == Employee.JobTitle.DOCTOR else ""
+            ),
+            license_no=(
+                "CCHN-TEST"
+                if job_title == Employee.JobTitle.DOCTOR else ""
+            ),
         )
-    else:
-        user = UserModel.objects.create_user(
-            username=username,
-            email=f"{username}@thanhtich.vn",
-            is_staff=is_staff,
-            **kwargs,
+
+    user_data = {
+        "email": f"{username}@thanhtich.vn",
+        "role": role,
+        "employee": employee,
+    }
+
+    if is_superuser:
+        return UserModel.objects.create_superuser(
+            login_id=username,
+            password="TestPassword@123",
+            **user_data,
         )
-    if role is not None and hasattr(user, "role"):
-        user.role = role
-        user.save(update_fields=["role"])
-    return user
+
+    return UserModel.objects.create_user(
+        login_id=username,
+        password="TestPassword@123",
+        is_staff=is_staff,
+        **user_data,
+    )
 
 
 def _make_employee(

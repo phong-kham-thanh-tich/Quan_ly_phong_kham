@@ -1,30 +1,139 @@
-{% extends "base.html" %}
+{% extends "public_base.html" %}
+
+{% block title %}Nha khoa Thành Tích | Nụ cười khỏe đẹp từ sự tận tâm{% endblock %}
+
 {% block content %}
-<section class="hero">
-    <p class="eyebrow">PROJECT STARTER · DJANGO</p>
-    <h1>Hệ thống quản lý phòng khám nha khoa Thành Tích</h1>
-    <p>Bộ khung làm việc chung cho nhóm N1–N5. Luồng chính được triển khai xuyên suốt từ đặt lịch đến báo cáo.</p>
-    <a class="primary-button inline-button" href="{% url 'accounts:login' %}">Đăng nhập hệ thống</a>
-</section>
-<section class="section-block">
-    <h2>Luồng nghiệp vụ chính</h2>
-    <div class="flow-grid">
-        <div class="flow-step"><span>N1</span><strong>Đặt lịch</strong><small>Xác nhận lịch hẹn</small></div>
-        <div class="flow-step"><span>N3</span><strong>Check-in</strong><small>Tiếp nhận bệnh nhân</small></div>
-        <div class="flow-step"><span>N3</span><strong>Bác sĩ khám</strong><small>Ghi nhận khám bệnh</small></div>
-        <div class="flow-step"><span>N4</span><strong>Hóa đơn</strong><small>Thu tiền</small></div>
-        <div class="flow-step"><span>N4</span><strong>Báo cáo</strong><small>Tổng hợp dữ liệu</small></div>
+<!-- HERO -->
+<section class="clinic-hero" id="trang-chu">
+    <div class="clinic-container clinic-hero-grid">
+        <div class="clinic-hero-copy clinic-reveal">
+            <span class="clinic-kicker">NHA KHOA THÀNH TÍCH</span>
+            <h1>Nụ cười khỏe đẹp,<br>khởi nguồn từ <em>sự tận tâm</em></h1>
+            <p class="clinic-lead">Mỗi nụ cười đều có một câu chuyện riêng. Hãy bắt đầu hành trình chăm sóc răng miệng bằng sự lắng nghe, tư vấn rõ ràng và lựa chọn phù hợp với nhu cầu của bạn.</p>
+            <div class="clinic-hero-actions">
+                <a class="clinic-btn clinic-btn-gold" href="{% url 'appointments:index' %}">
+                    <svg class="clinic-icon"><use href="#clinic-i-calendar"></use></svg>
+                    Đặt lịch thăm khám
+                </a>
+                <a class="clinic-btn clinic-btn-outline" href="#dich-vu">Khám phá dịch vụ</a>
+            </div>
+            <div class="clinic-hero-highlights">
+                <div><b>Lắng nghe</b><span>Hiểu nhu cầu của bạn</span></div>
+                <div><b>Tư vấn</b><span>Thông tin dễ hiểu</span></div>
+                <div><b>Đồng hành</b><span>Theo dõi hành trình</span></div>
+            </div>
+        </div>
+
+        <div class="clinic-hero-visual clinic-reveal">
+            <div class="clinic-hero-glow"></div>
+            <div class="clinic-orbit clinic-orbit-one"><svg class="clinic-icon"><use href="#clinic-i-smile"></use></svg></div>
+            <div class="clinic-orbit clinic-orbit-two"><svg class="clinic-icon"><use href="#clinic-i-sparkle"></use></svg></div>
+            <div class="clinic-hero-panel">
+                <div class="clinic-panel-heading">
+                    <div><span class="clinic-panel-eyebrow">CHĂM SÓC RĂNG MIỆNG</span><h2>Bắt đầu từ điều cơ bản</h2></div>
+                    <span class="clinic-panel-mark"><svg class="clinic-icon"><use href="#clinic-i-tooth"></use></svg></span>
+                </div>
+                <div class="clinic-care-row"><span class="clinic-care-icon"><svg class="clinic-icon"><use href="#clinic-i-smile"></use></svg></span><span><b>Khám và tư vấn</b><small>Tìm hiểu tình trạng răng miệng</small></span><svg class="clinic-icon clinic-row-arrow"><use href="#clinic-i-arrow"></use></svg></div>
+                <div class="clinic-care-row"><span class="clinic-care-icon"><svg class="clinic-icon"><use href="#clinic-i-shield"></use></svg></span><span><b>Chăm sóc và điều trị</b><small>Lựa chọn hướng chăm sóc phù hợp</small></span><svg class="clinic-icon clinic-row-arrow"><use href="#clinic-i-arrow"></use></svg></div>
+                <div class="clinic-care-row"><span class="clinic-care-icon"><svg class="clinic-icon"><use href="#clinic-i-calendar"></use></svg></span><span><b>Theo dõi lịch hẹn</b><small>Chủ động trong quá trình thăm khám</small></span><svg class="clinic-icon clinic-row-arrow"><use href="#clinic-i-arrow"></use></svg></div>
+                <a class="clinic-panel-link" href="{% url 'appointments:index' %}">Tìm hiểu và đặt lịch <svg class="clinic-icon"><use href="#clinic-i-arrow"></use></svg></a>
+            </div>
+            <div class="clinic-float-note clinic-float-top"><span>✦</span><div><b>Quan tâm từng khách hàng</b><small>Bắt đầu bằng sự lắng nghe</small></div></div>
+            <div class="clinic-float-note clinic-float-bottom"><span>♡</span><div><b>Hành trình của nụ cười</b><small>Chăm sóc qua từng lần thăm khám</small></div></div>
+        </div>
     </div>
 </section>
-<section class="section-block">
-    <h2>Các khu vực phát triển</h2>
-    <div class="module-grid">
-        <a class="module-card" href="{% url 'appointments:index' %}"><strong>Đặt lịch & xác nhận</strong><span>N1 · phối hợp N3</span></a>
-        <a class="module-card" href="{% url 'examinations:index' %}"><strong>Check-in & khám bệnh</strong><span>N3</span></a>
-        <a class="module-card" href="{% url 'billing:index' %}"><strong>Hóa đơn & thu tiền</strong><span>N4</span></a>
-        <a class="module-card" href="{% url 'reports:index' %}"><strong>Báo cáo</strong><span>N4</span></a>
-        <a class="module-card" href="{% url 'patients:index' %}"><strong>Hồ sơ bệnh nhân</strong><span>N2</span></a>
-        <a class="module-card" href="{% url 'clinic:index' %}"><strong>Dữ liệu cấu hình</strong><span>N5</span></a>
+
+<div class="clinic-tooth-divider"><svg class="clinic-icon"><use href="#clinic-i-tooth"></use></svg></div>
+
+<!-- SERVICES -->
+<section class="clinic-section clinic-services" id="dich-vu">
+    <div class="clinic-container">
+        <div class="clinic-section-heading clinic-reveal">
+            <span class="clinic-section-kicker">CHĂM SÓC CHUYÊN BIỆT</span>
+            <h2>Quan tâm đến mọi nụ cười</h2>
+            <p>Tìm hiểu những nhóm dịch vụ nha khoa phổ biến và trao đổi với nhân viên phòng khám để được hướng dẫn theo nhu cầu của bạn.</p>
+        </div>
+        <div class="clinic-service-grid">
+            <article class="clinic-service-card clinic-reveal"><span class="clinic-service-icon"><svg class="clinic-icon"><use href="#clinic-i-tooth"></use></svg></span><h3>Khám và tư vấn</h3><p>Thăm khám tổng quát, trao đổi về tình trạng răng miệng và nhu cầu chăm sóc.</p><a href="{% url 'appointments:index' %}">Đặt lịch tư vấn <svg class="clinic-icon"><use href="#clinic-i-arrow"></use></svg></a></article>
+            <article class="clinic-service-card clinic-reveal"><span class="clinic-service-icon"><svg class="clinic-icon"><use href="#clinic-i-sparkle"></use></svg></span><h3>Chăm sóc răng miệng</h3><p>Quan tâm đến vệ sinh răng miệng và duy trì thói quen chăm sóc phù hợp.</p><a href="{% url 'appointments:index' %}">Tìm hiểu thêm <svg class="clinic-icon"><use href="#clinic-i-arrow"></use></svg></a></article>
+            <article class="clinic-service-card clinic-reveal"><span class="clinic-service-icon"><svg class="clinic-icon"><use href="#clinic-i-shield"></use></svg></span><h3>Điều trị nha khoa</h3><p>Trao đổi với bác sĩ để tìm hiểu phương án chăm sóc và điều trị phù hợp.</p><a href="{% url 'appointments:index' %}">Đặt lịch tư vấn <svg class="clinic-icon"><use href="#clinic-i-arrow"></use></svg></a></article>
+            <article class="clinic-service-card clinic-reveal"><span class="clinic-service-icon"><svg class="clinic-icon"><use href="#clinic-i-smile"></use></svg></span><h3>Nha khoa thẩm mỹ</h3><p>Tìm hiểu các lựa chọn cải thiện thẩm mỹ nụ cười qua tư vấn chuyên môn.</p><a href="{% url 'appointments:index' %}">Tìm hiểu thêm <svg class="clinic-icon"><use href="#clinic-i-arrow"></use></svg></a></article>
+            <article class="clinic-service-card clinic-reveal"><span class="clinic-service-icon"><svg class="clinic-icon"><use href="#clinic-i-heart"></use></svg></span><h3>Nha khoa trẻ em</h3><p>Quan tâm đến sức khỏe răng miệng của trẻ và hình thành thói quen chăm sóc.</p><a href="{% url 'appointments:index' %}">Đặt lịch tư vấn <svg class="clinic-icon"><use href="#clinic-i-arrow"></use></svg></a></article>
+            <article class="clinic-service-card clinic-reveal"><span class="clinic-service-icon"><svg class="clinic-icon"><use href="#clinic-i-calendar"></use></svg></span><h3>Theo dõi và tái khám</h3><p>Chủ động theo dõi lịch hẹn và trao đổi về kế hoạch chăm sóc tiếp theo.</p><a href="{% url 'accounts:register' %}">Tạo tài khoản <svg class="clinic-icon"><use href="#clinic-i-arrow"></use></svg></a></article>
+        </div>
+        <p class="clinic-section-note">Danh mục dịch vụ và giá chính thức sẽ được cập nhật theo dữ liệu do phòng khám quản lý.</p>
+    </div>
+</section>
+
+<!-- WHY US -->
+<section class="clinic-section clinic-why" id="tai-sao">
+    <div class="clinic-container clinic-why-grid">
+        <div class="clinic-why-card clinic-reveal">
+            <span class="clinic-quote-mark">“</span>
+            <p class="clinic-why-quote">Một nụ cười khỏe đẹp bắt đầu từ việc được lắng nghe và chăm sóc đúng cách.</p>
+            <div class="clinic-why-signature"><span class="clinic-signature-icon"><svg class="clinic-icon"><use href="#clinic-i-heart"></use></svg></span><span><b>Nha khoa Thành Tích</b><small>Đồng hành cùng nụ cười của bạn</small></span></div>
+        </div>
+        <div class="clinic-why-copy clinic-reveal">
+            <span class="clinic-section-kicker">ĐIỀU CHÚNG TÔI HƯỚNG ĐẾN</span>
+            <h2>Chăm sóc bắt đầu từ sự thấu hiểu</h2>
+            <p class="clinic-why-intro">Mỗi khách hàng có nhu cầu và tình trạng răng miệng khác nhau. Việc trao đổi rõ ràng giúp bạn hiểu hơn về quá trình thăm khám và những lựa chọn chăm sóc.</p>
+            <div class="clinic-feature-grid">
+                <div class="clinic-feature"><span><svg class="clinic-icon"><use href="#clinic-i-heart"></use></svg></span><div><h3>Lắng nghe nhu cầu</h3><p>Quan tâm đến mong muốn và những vấn đề khách hàng chia sẻ.</p></div></div>
+                <div class="clinic-feature"><span><svg class="clinic-icon"><use href="#clinic-i-check"></use></svg></span><div><h3>Thông tin rõ ràng</h3><p>Giúp khách hàng hiểu các bước thăm khám và tư vấn.</p></div></div>
+                <div class="clinic-feature"><span><svg class="clinic-icon"><use href="#clinic-i-calendar"></use></svg></span><div><h3>Chủ động lịch hẹn</h3><p>Thuận tiện gửi yêu cầu và theo dõi lịch hẹn.</p></div></div>
+                <div class="clinic-feature"><span><svg class="clinic-icon"><use href="#clinic-i-shield"></use></svg></span><div><h3>Quan tâm thông tin</h3><p>Hỗ trợ quản lý thông tin hồ sơ trong hệ thống.</p></div></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- JOURNEY -->
+<section class="clinic-section clinic-journey" id="quy-trinh">
+    <div class="clinic-container">
+        <div class="clinic-section-heading clinic-reveal">
+            <span class="clinic-section-kicker">HÀNH TRÌNH THĂM KHÁM</span>
+            <h2>Từng bước chăm sóc nụ cười</h2>
+            <p>Quy trình được xây dựng để khách hàng dễ dàng chủ động từ lúc đặt lịch đến khi theo dõi sau thăm khám.</p>
+        </div>
+        <div class="clinic-step-grid">
+            <article class="clinic-step-card clinic-reveal"><span class="clinic-step-number">01</span><span class="clinic-step-icon"><svg class="clinic-icon"><use href="#clinic-i-calendar"></use></svg></span><h3>Đặt lịch hẹn</h3><p>Gửi yêu cầu đặt lịch và lựa chọn thời gian phù hợp.</p></article>
+            <article class="clinic-step-card clinic-reveal"><span class="clinic-step-number">02</span><span class="clinic-step-icon"><svg class="clinic-icon"><use href="#clinic-i-smile"></use></svg></span><h3>Tiếp nhận</h3><p>Đến phòng khám để được tiếp nhận và hướng dẫn.</p></article>
+            <article class="clinic-step-card clinic-reveal"><span class="clinic-step-number">03</span><span class="clinic-step-icon"><svg class="clinic-icon"><use href="#clinic-i-tooth"></use></svg></span><h3>Thăm khám</h3><p>Trao đổi với bác sĩ về tình trạng và phương án chăm sóc.</p></article>
+            <article class="clinic-step-card clinic-reveal"><span class="clinic-step-number">04</span><span class="clinic-step-icon"><svg class="clinic-icon"><use href="#clinic-i-heart"></use></svg></span><h3>Theo dõi</h3><p>Quản lý lịch hẹn và thông tin chăm sóc tiếp theo.</p></article>
+        </div>
+    </div>
+</section>
+
+<!-- BOOKING CTA -->
+<section class="clinic-booking-section" id="dat-lich">
+    <div class="clinic-container">
+        <div class="clinic-booking-wrap clinic-reveal">
+            <div class="clinic-booking-copy">
+                <span class="clinic-section-kicker">BẮT ĐẦU HÀNH TRÌNH</span>
+                <h2>Sẵn sàng dành sự quan tâm cho nụ cười của bạn?</h2>
+                <p>Chủ động gửi yêu cầu đặt lịch để phòng khám có thể tiếp nhận và hỗ trợ bạn trong quá trình thăm khám.</p>
+                <div class="clinic-booking-points"><span><svg class="clinic-icon"><use href="#clinic-i-check"></use></svg> Chủ động chọn lịch hẹn</span><span><svg class="clinic-icon"><use href="#clinic-i-check"></use></svg> Quản lý thông tin thuận tiện</span></div>
+            </div>
+            <div class="clinic-booking-card">
+                <span class="clinic-booking-card-icon"><svg class="clinic-icon"><use href="#clinic-i-calendar"></use></svg></span>
+                <h3>Đặt lịch thăm khám</h3>
+                <p>Bắt đầu bằng việc gửi yêu cầu đặt lịch trên hệ thống.</p>
+                <a class="clinic-btn clinic-btn-gold" href="{% url 'appointments:index' %}">Tiếp tục đặt lịch <svg class="clinic-icon"><use href="#clinic-i-arrow"></use></svg></a>
+                <a class="clinic-booking-login" href="{% url 'accounts:register' %}">Chưa có tài khoản? Đăng ký tại đây</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="clinic-final-cta">
+    <div class="clinic-container clinic-reveal">
+        <div class="clinic-tooth-divider"><svg class="clinic-icon"><use href="#clinic-i-tooth"></use></svg></div>
+        <span class="clinic-section-kicker">NHA KHOA THÀNH TÍCH</span>
+        <h2>Bắt đầu từ một nụ cười<br>được quan tâm đúng cách.</h2>
+        <p>Tạo tài khoản để thuận tiện quản lý thông tin và hành trình thăm khám của bạn.</p>
+        <a class="clinic-btn clinic-btn-gold" href="{% url 'accounts:register' %}">Tạo tài khoản khách hàng <svg class="clinic-icon"><use href="#clinic-i-arrow"></use></svg></a>
     </div>
 </section>
 {% endblock %}

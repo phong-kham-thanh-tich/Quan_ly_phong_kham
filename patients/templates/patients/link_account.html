@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Liên kết tài khoản · Phòng khám Thành Tích{% endblock %}
+
+{% block content %}
+<div class="patients-page patients-narrow">
+
+    <header class="patients-header">
+        <div class="patients-title">
+            <span class="patients-title-icon">
+                <svg class="patients-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+            </span>
+            <div>
+                <h1>Liên kết tài khoản với hồ sơ bệnh nhân</h1>
+                <p>Kiểm tra đúng hồ sơ trước khi xác nhận liên kết.</p>
+            </div>
+        </div>
+    </header>
+
+    <section class="patients-card patients-summary" aria-labelledby="patients-sec-summary">
+        <h2 class="patients-card-title" id="patients-sec-summary">
+            <svg class="patients-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM12 10v6M9 13h6"/></svg>
+            Hồ sơ cần liên kết
+        </h2>
+        <dl class="patients-dl patients-dl--compact">
+            <div><dt>Mã bệnh nhân</dt><dd>{{ patient.code|default:"—" }}</dd></div>
+            <div><dt>Họ và tên</dt><dd>{{ patient.full_name|default:"—" }}</dd></div>
+            <div><dt>Ngày sinh</dt><dd>{{ patient.dob|date:"d/m/Y"|default:"—" }}</dd></div>
+            <div><dt>Số điện thoại</dt><dd>{{ patient.phone|default:"—" }}</dd></div>
+        </dl>
+    </section>
+
+    <form class="patients-form" method="post" novalidate>
+        {% csrf_token %}
+
+        {% if form.errors %}
+            <div class="patients-alert patients-alert--error" role="alert">
+                <svg class="patients-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>
+                <div>
+                    <strong>{% if form.non_field_errors %}Không thể liên kết tài khoản.{% else %}Vui lòng kiểm tra lại các trường được đánh dấu.{% endif %}</strong>
+                    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        <section class="patients-card" aria-labelledby="patients-sec-account">
+            <h2 class="patients-card-title" id="patients-sec-account">
+                <svg class="patients-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+                Tài khoản bệnh nhân
+            </h2>
+
+            {% if not form.user.field.queryset.exists %}
+                <div class="patients-alert patients-alert--warning" role="status" style="margin-bottom:16px">
+                    <svg class="patients-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>
+                    <div>Chưa có tài khoản bệnh nhân đang hoạt động để liên kết.</div>
+                </div>
+            {% endif %}
+
+            <div class="patients-grid">
+                {% with f=form.user %}
+                <div class="patients-field{% if f.errors %} patients-field--error{% endif %}">
+                    <label for="{{ f.id_for_label }}"{% if f.field.required %} class="patients-required"{% endif %}>{{ f.label }}</label>
+                    {{ f }}
+                    {% for error in f.errors %}<p class="patients-field-error">{{ error }}</p>{% endfor %}
+                </div>
+                {% endwith %}
+                {% with f=form.relationship %}
+                <div class="patients-field{% if f.errors %} patients-field--error{% endif %}">
+                    <label for="{{ f.id_for_label }}"{% if f.field.required %} class="patients-required"{% endif %}>{{ f.label }}</label>
+                    {{ f }}
+                    {% for error in f.errors %}<p class="patients-field-error">{{ error }}</p>{% endfor %}
+                </div>
+                {% endwith %}
+            </div>
+            <p class="patients-hint">Chỉ hiển thị tài khoản bệnh nhân đang hoạt động. Mỗi hồ sơ chỉ có một tài khoản liên kết đang hoạt động.</p>
+        </section>
+
+        <div class="patients-actions">
+            <button class="patients-button patients-button--primary" type="submit">Xác nhận liên kết</button>
+            <a class="patients-button patients-button--secondary" href="{% url 'patients:detail' patient_id=patient.pk %}">Hủy</a>
+        </div>
+    </form>
+
+</div>
+{% endblock %}

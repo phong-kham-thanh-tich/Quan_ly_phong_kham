@@ -1,0 +1,234 @@
+
+{% extends "public_base.html" %}
+
+{% block title %}Đăng ký tài khoản | Nha khoa Thành Tích{% endblock %}
+
+{% block content %}
+
+<section class="customer-auth customer-register">
+    <div class="public-container customer-auth-grid">
+
+        <!-- BÊN TRÁI: GIỚI THIỆU -->
+        <div class="customer-auth-intro">
+
+            <span class="public-eyebrow">CHÀO MỪNG BẠN ĐẾN VỚI THÀNH TÍCH</span>
+
+            <h1>
+                Bắt đầu hành trình
+                <em>chăm sóc nụ cười!</em>
+            </h1>
+
+            <p>
+                Tạo tài khoản để chủ động quản lý hồ sơ bệnh nhân,
+                theo dõi lịch hẹn và lưu giữ thông tin thăm khám
+                tại Nha khoa Thành Tích.
+            </p>
+
+            <div class="customer-auth-illustration">
+                <div class="customer-auth-circle">
+                    <svg viewBox="0 0 120 120" aria-hidden="true">
+                        <circle cx="60" cy="60" r="54"
+                            fill="#fff"
+                            stroke="#B5E3DC"
+                            stroke-width="3"/>
+
+                        <g transform="translate(28 27)"
+                           fill="none"
+                           stroke="#166A67"
+                           stroke-width="3.5"
+                           stroke-linejoin="round"
+                           stroke-linecap="round">
+
+                            <path d="M32 12C27 8 17 6 12 13
+                            S10 29 13 35s3 22 9 22
+                            4-15 10-15 5 15 10 15
+                            6-16 9-22 6-15 1-22
+                            -15-5-20-1Z"/>
+
+                            <path d="M18 19c2-3.5 5-4.5 9-2.5"/>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="customer-auth-note">
+                <span>✦</span>
+                Một tài khoản, chủ động chăm sóc nụ cười.
+            </div>
+
+        </div>
+
+
+        <!-- BÊN PHẢI: FORM ĐĂNG KÝ -->
+        <div class="customer-auth-card">
+
+            <h2>Tạo tài khoản mới</h2>
+
+            <p class="customer-auth-description">
+                Điền thông tin bên dưới để đăng ký tài khoản bệnh nhân.
+            </p>
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="customer-auth-error" role="alert">
+                        {% for error in form.non_field_errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+
+                <!-- SỐ ĐIỆN THOẠI -->
+                <div class="customer-auth-field">
+
+                    <label for="{{ form.login_id.id_for_label }}">
+                        Số điện thoại
+                    </label>
+
+                    {{ form.login_id }}
+
+                    {% for error in form.login_id.errors %}
+                        <p class="customer-auth-field-error">
+                            {{ error }}
+                        </p>
+                    {% endfor %}
+
+                </div>
+
+
+                <!-- MẬT KHẨU -->
+                <div class="customer-auth-field">
+
+                    <label for="{{ form.password1.id_for_label }}">
+                        Mật khẩu
+                    </label>
+
+                    <div class="customer-auth-password">
+
+                        {{ form.password1 }}
+
+                        <button
+                            type="button"
+                            class="customer-auth-eye"
+                            id="register-eye-1"
+                            aria-label="Hiện mật khẩu"
+                            aria-pressed="false">
+                            Hiện
+                        </button>
+
+                    </div>
+
+                    {% for error in form.password1.errors %}
+                        <p class="customer-auth-field-error">
+                            {{ error }}
+                        </p>
+                    {% endfor %}
+
+                </div>
+
+
+                <!-- XÁC NHẬN MẬT KHẨU -->
+                <div class="customer-auth-field">
+
+                    <label for="{{ form.password2.id_for_label }}">
+                        Xác nhận mật khẩu
+                    </label>
+
+                    <div class="customer-auth-password">
+
+                        {{ form.password2 }}
+
+                        <button
+                            type="button"
+                            class="customer-auth-eye"
+                            id="register-eye-2"
+                            aria-label="Hiện xác nhận mật khẩu"
+                            aria-pressed="false">
+                            Hiện
+                        </button>
+
+                    </div>
+
+                    {% for error in form.password2.errors %}
+                        <p class="customer-auth-field-error">
+                            {{ error }}
+                        </p>
+                    {% endfor %}
+
+                </div>
+
+
+                <p class="customer-register-hint">
+                    Hãy sử dụng mật khẩu đủ mạnh và không chia sẻ
+                    mật khẩu của bạn với người khác.
+                </p>
+
+
+                <button type="submit" class="customer-auth-submit">
+                    Tạo tài khoản
+                    <span>→</span>
+                </button>
+
+            </form>
+
+
+            <div class="customer-auth-register">
+                Đã có tài khoản?
+
+                <a href="{% url 'accounts:login' %}">
+                    Đăng nhập ngay
+                </a>
+            </div>
+
+            <a href="{% url 'core:home' %}"
+               class="customer-auth-home">
+                ← Trở về trang chủ
+            </a>
+
+        </div>
+
+    </div>
+</section>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    function setupPasswordToggle(inputId, buttonId) {
+
+        const input = document.getElementById(inputId);
+        const button = document.getElementById(buttonId);
+
+        if (!input || !button) return;
+
+        button.addEventListener("click", function () {
+
+            const isHidden = input.type === "password";
+
+            input.type = isHidden ? "text" : "password";
+            button.textContent = isHidden ? "Ẩn" : "Hiện";
+
+            button.setAttribute(
+                "aria-pressed",
+                String(isHidden)
+            );
+
+        });
+    }
+
+    setupPasswordToggle(
+        "id_password1",
+        "register-eye-1"
+    );
+
+    setupPasswordToggle(
+        "id_password2",
+        "register-eye-2"
+    );
+
+});
+</script>
+
+{% endblock %}
