@@ -41,3 +41,781 @@ a:hover { text-decoration:underline; }
 .message { padding:10px 14px; border-radius:8px; background:#eff6ff; }
 .site-footer { padding:22px; border-top:1px solid var(--line); text-align:center; color:var(--muted); font-size:13px; background:#fff; }
 @media (max-width:700px) { .site-header { padding:14px 20px; } .container { width:calc(100% - 28px); margin-top:20px; } .hero, .notice-card, .form-card { padding:22px; } }
+
+/* ==========================================================================
+   WP2 – HỒ SƠ BỆNH NHÂN
+   Chỉ dùng các class có tiền tố .patients-
+   NỐI đoạn này vào CUỐI file static/css/site.css (không xóa CSS cũ).
+   ========================================================================== */
+
+.patients-page {
+    --patients-blue: #2457a7;
+    --patients-blue-dark: #183f7d;
+    --patients-blue-soft: #eaf1fb;
+    --patients-ink: #172033;
+    --patients-muted: #64748b;
+    --patients-line: #e2e8f0;
+    --patients-teal: #0f766e;
+    --patients-teal-soft: #e3f5f2;
+    --patients-amber: #9a3412;
+    --patients-amber-soft: #fff4e5;
+    --patients-red: #b91c1c;
+    --patients-red-soft: #fef2f2;
+    color: var(--patients-ink);
+}
+
+.patients-narrow { max-width: 760px; margin-inline: auto; }
+
+.patients-sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- Icon ---------- */
+.patients-icon {
+    width: 20px; height: 20px; flex: none;
+    fill: none; stroke: currentColor; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ---------- Tiêu đề trang ---------- */
+.patients-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    flex-wrap: wrap; gap: 20px; margin-bottom: 20px;
+}
+.patients-title { display: flex; align-items: flex-start; gap: 16px; min-width: 0; }
+.patients-title-icon {
+    flex: none; width: 48px; height: 48px; border-radius: 14px;
+    display: grid; place-items: center;
+    background: var(--patients-blue-soft); color: var(--patients-blue);
+}
+.patients-title-icon .patients-icon { width: 26px; height: 26px; }
+.patients-title h1 {
+    margin: 0 0 4px; font-size: clamp(24px, 3vw, 30px); line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+.patients-title p { margin: 0; max-width: 640px; color: var(--patients-muted); }
+.patients-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.patients-code-tag { font-weight: 700; color: var(--patients-blue-dark); font-variant-numeric: tabular-nums; }
+
+/* ---------- Nút ---------- */
+.patients-button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 10px 18px;
+    border: 1px solid transparent; border-radius: 10px;
+    font: inherit; font-weight: 650; line-height: 1.2;
+    text-decoration: none; cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+.patients-button:hover { text-decoration: none; }
+.patients-button--primary { background: var(--patients-blue); color: #fff; }
+.patients-button--primary:hover { background: var(--patients-blue-dark); color: #fff; }
+.patients-button--secondary { background: #fff; border-color: #cbd5e1; color: var(--patients-ink); }
+.patients-button--secondary:hover { background: #f1f5f9; border-color: #94a3b8; color: var(--patients-ink); }
+.patients-button--ghost { background: transparent; color: var(--patients-blue); }
+.patients-button--ghost:hover { background: var(--patients-blue-soft); color: var(--patients-blue-dark); }
+.patients-button--small { min-height: 36px; padding: 6px 12px; font-size: 14px; }
+.patients-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+.patients-page a:focus-visible,
+.patients-page button:focus-visible,
+.patients-table-wrap:focus-visible {
+    outline: 3px solid #7fa6e0; outline-offset: 2px;
+}
+
+/* ---------- Thẻ ---------- */
+.patients-card {
+    background: #fff; border: 1px solid var(--patients-line); border-radius: 16px;
+    padding: 24px; box-shadow: 0 6px 20px rgba(20, 40, 80, .04);
+}
+.patients-card-title {
+    display: flex; align-items: center; gap: 10px;
+    margin: 0 0 18px; padding-bottom: 12px;
+    border-bottom: 1px solid var(--patients-line); font-size: 17px;
+}
+.patients-card-title .patients-icon { color: var(--patients-blue); }
+.patients-hint { margin: 6px 0 0; color: var(--patients-muted); font-size: 13px; }
+.patients-hint--section { margin: -6px 0 16px; font-size: 14px; }
+
+/* ---------- Tìm kiếm ---------- */
+.patients-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px 16px; margin-bottom: 16px;
+}
+.patients-search { display: flex; flex: 1 1 360px; flex-wrap: wrap; gap: 8px; max-width: 600px; }
+.patients-search input[type="search"] {
+    flex: 1 1 240px; min-height: 44px; padding: 10px 14px;
+    border: 1px solid #cbd5e1; border-radius: 10px;
+    background: #fff; color: var(--patients-ink); font: inherit;
+}
+.patients-search input[type="search"]:focus {
+    outline: 2px solid transparent; border-color: var(--patients-blue);
+    box-shadow: 0 0 0 3px rgba(36, 87, 167, .25);
+}
+.patients-count { margin: 0; color: var(--patients-muted); font-size: 14px; }
+
+/* ---------- Bảng ---------- */
+.patients-table-wrap {
+    overflow-x: auto; background: #fff;
+    border: 1px solid var(--patients-line); border-radius: 14px;
+}
+.patients-table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 15px; }
+.patients-table th {
+    padding: 12px 16px; text-align: left; white-space: nowrap;
+    background: #f1f5fb; color: #334155;
+    font-size: 13px; font-weight: 700;
+    border-bottom: 1px solid var(--patients-line);
+}
+.patients-table td {
+    padding: 13px 16px; vertical-align: middle;
+    border-bottom: 1px solid var(--patients-line);
+}
+.patients-table tbody tr:last-child td { border-bottom: 0; }
+.patients-table tbody tr:hover { background: #f8fbff; }
+.patients-table .patients-code {
+    font-weight: 700; color: var(--patients-blue-dark);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.patients-table .patients-name { font-weight: 650; }
+.patients-table .patients-col-action { text-align: right; white-space: nowrap; }
+
+/* ---------- Badge trạng thái ---------- */
+.patients-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: 999px;
+    background: #f1f5f9; color: #475569;
+    font-size: 13px; font-weight: 650; line-height: 1.5; white-space: nowrap;
+}
+.patients-badge::before {
+    content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+}
+.patients-badge--active,
+.patients-badge--confirmed { background: var(--patients-teal-soft); color: var(--patients-teal); }
+.patients-badge--inactive { background: #f1f5f9; color: #475569; }
+.patients-badge--pending { background: var(--patients-amber-soft); color: var(--patients-amber); }
+
+/* ---------- Trạng thái rỗng ---------- */
+.patients-empty {
+    padding: 44px 24px; text-align: center; color: var(--patients-muted);
+    background: #fff; border: 1px dashed #b8c7dd; border-radius: 14px;
+}
+.patients-empty .patients-icon { width: 40px; height: 40px; color: #8aa6cf; }
+.patients-empty h2 { margin: 10px 0 4px; font-size: 18px; color: var(--patients-ink); }
+.patients-empty p { margin: 0 auto 16px; max-width: 460px; }
+
+/* ---------- Biểu mẫu ---------- */
+.patients-form { display: grid; gap: 16px; }
+.patients-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px;
+}
+.patients-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.patients-field { min-width: 0; }
+.patients-field--wide { grid-column: 1 / -1; }
+.patients-field label {
+    display: block; margin-bottom: 6px;
+    font-size: 14px; font-weight: 650; color: #1e293b;
+}
+.patients-required::after { content: " *"; color: var(--patients-red); }
+.patients-field input,
+.patients-field select,
+.patients-field textarea {
+    display: block; width: 100%; max-width: 100%; min-height: 44px;
+    padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px;
+    background: #fff; color: var(--patients-ink); font: inherit;
+}
+.patients-field textarea { min-height: 112px; resize: vertical; }
+.patients-field input:hover,
+.patients-field select:hover,
+.patients-field textarea:hover { border-color: #94a3b8; }
+.patients-field input:focus,
+.patients-field select:focus,
+.patients-field textarea:focus {
+    outline: 2px solid transparent; border-color: var(--patients-blue);
+    box-shadow: 0 0 0 3px rgba(36, 87, 167, .25);
+}
+.patients-field input[aria-invalid="true"],
+.patients-field select[aria-invalid="true"],
+.patients-field textarea[aria-invalid="true"] { border-color: var(--patients-red); }
+.patients-field--error input,
+.patients-field--error select,
+.patients-field--error textarea { border-color: var(--patients-red); }
+.patients-field-error { margin: 6px 0 0; color: var(--patients-red); font-size: 13px; font-weight: 650; }
+
+.patients-alert {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 14px 16px; border: 1px solid; border-radius: 12px;
+}
+.patients-alert p { margin: 4px 0 0; }
+.patients-alert--error { background: var(--patients-red-soft); border-color: #fecaca; color: #991b1b; }
+.patients-alert--warning { background: var(--patients-amber-soft); border-color: #f5c98b; color: var(--patients-amber); }
+
+/* ---------- Chi tiết hồ sơ ---------- */
+.patients-detail {
+    display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 16px; align-items: start;
+}
+.patients-detail-wide { grid-column: 1 / -1; }
+.patients-detail-col { display: grid; gap: 16px; }
+.patients-dl {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 20px; margin: 0;
+}
+.patients-dl--single { grid-template-columns: 1fr; }
+.patients-dl--compact { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.patients-dl > div { min-width: 0; }
+.patients-dl-wide { grid-column: 1 / -1; }
+.patients-dl dt { font-size: 13px; font-weight: 650; color: var(--patients-muted); }
+.patients-dl dd { margin: 2px 0 0; font-weight: 550; overflow-wrap: anywhere; }
+.patients-timestamps { margin: 20px 0 0; color: var(--patients-muted); font-size: 13px; }
+
+.patients-medical-body {
+    display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px;
+}
+.patients-label { margin: 0 0 6px; font-size: 13px; font-weight: 650; color: var(--patients-muted); }
+.patients-alert-text {
+    padding: 14px 16px; background: #fff; border: 1px solid var(--patients-line);
+    border-radius: 12px; line-height: 1.7; overflow-wrap: anywhere;
+}
+.patients-medical--pending { background: #fffaf2; border-color: #f5c98b; }
+.patients-medical--pending .patients-card-title { border-color: #f5c98b; }
+.patients-medical--confirmed { background: #f4fbf9; border-color: #9bd8cf; }
+.patients-medical--confirmed .patients-card-title { border-color: #9bd8cf; }
+
+/* ---------- Tóm tắt hồ sơ (trang liên kết) ---------- */
+.patients-summary { margin-bottom: 16px; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 960px) {
+    .patients-detail,
+    .patients-medical-body { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+    .patients-card { padding: 18px; }
+    .patients-grid,
+    .patients-grid--3,
+    .patients-dl { grid-template-columns: 1fr; }
+    .patients-header > .patients-button,
+    .patients-header > .patients-actions { width: 100%; }
+    .patients-actions .patients-button { flex: 1 1 100%; }
+    .patients-search { max-width: none; }
+    .patients-search .patients-button { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .patients-page * { transition: none !important; }
+}
+.patients-page {
+    --patients-blue: #2457a7;
+    --patients-blue-dark: #183f7d;
+    --patients-blue-soft: #eaf1fb;
+    --patients-ink: #172033;
+    --patients-muted: #64748b;
+    --patients-line: #e2e8f0;
+    --patients-teal: #0f766e;
+    --patients-teal-soft: #e3f5f2;
+    --patients-amber: #9a3412;
+    --patients-amber-soft: #fff4e5;
+    --patients-red: #b91c1c;
+    --patients-red-soft: #fef2f2;
+    color: var(--patients-ink);
+}
+
+.patients-narrow { max-width: 760px; margin-inline: auto; }
+
+.patients-sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- Icon ---------- */
+.patients-icon {
+    width: 20px; height: 20px; flex: none;
+    fill: none; stroke: currentColor; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ---------- Tiêu đề trang ---------- */
+.patients-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    flex-wrap: wrap; gap: 20px; margin-bottom: 20px;
+}
+.patients-title { display: flex; align-items: flex-start; gap: 16px; min-width: 0; }
+.patients-title-icon {
+    flex: none; width: 48px; height: 48px; border-radius: 14px;
+    display: grid; place-items: center;
+    background: var(--patients-blue-soft); color: var(--patients-blue);
+}
+.patients-title-icon .patients-icon { width: 26px; height: 26px; }
+.patients-title h1 {
+    margin: 0 0 4px; font-size: clamp(24px, 3vw, 30px); line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+.patients-title p { margin: 0; max-width: 640px; color: var(--patients-muted); }
+.patients-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.patients-code-tag { font-weight: 700; color: var(--patients-blue-dark); font-variant-numeric: tabular-nums; }
+
+/* ---------- Nút ---------- */
+.patients-button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 10px 18px;
+    border: 1px solid transparent; border-radius: 10px;
+    font: inherit; font-weight: 650; line-height: 1.2;
+    text-decoration: none; cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+.patients-button:hover { text-decoration: none; }
+.patients-button--primary { background: var(--patients-blue); color: #fff; }
+.patients-button--primary:hover { background: var(--patients-blue-dark); color: #fff; }
+.patients-button--secondary { background: #fff; border-color: #cbd5e1; color: var(--patients-ink); }
+.patients-button--secondary:hover { background: #f1f5f9; border-color: #94a3b8; color: var(--patients-ink); }
+.patients-button--ghost { background: transparent; color: var(--patients-blue); }
+.patients-button--ghost:hover { background: var(--patients-blue-soft); color: var(--patients-blue-dark); }
+.patients-button--small { min-height: 36px; padding: 6px 12px; font-size: 14px; }
+.patients-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+.patients-page a:focus-visible,
+.patients-page button:focus-visible,
+.patients-table-wrap:focus-visible {
+    outline: 3px solid #7fa6e0; outline-offset: 2px;
+}
+
+/* ---------- Thẻ ---------- */
+.patients-card {
+    background: #fff; border: 1px solid var(--patients-line); border-radius: 16px;
+    padding: 24px; box-shadow: 0 6px 20px rgba(20, 40, 80, .04);
+}
+.patients-card-title {
+    display: flex; align-items: center; gap: 10px;
+    margin: 0 0 18px; padding-bottom: 12px;
+    border-bottom: 1px solid var(--patients-line); font-size: 17px;
+}
+.patients-card-title .patients-icon { color: var(--patients-blue); }
+.patients-hint { margin: 6px 0 0; color: var(--patients-muted); font-size: 13px; }
+.patients-hint--section { margin: -6px 0 16px; font-size: 14px; }
+
+/* ---------- Tìm kiếm ---------- */
+.patients-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px 16px; margin-bottom: 16px;
+}
+.patients-search { display: flex; flex: 1 1 360px; flex-wrap: wrap; gap: 8px; max-width: 600px; }
+.patients-search input[type="search"] {
+    flex: 1 1 240px; min-height: 44px; padding: 10px 14px;
+    border: 1px solid #cbd5e1; border-radius: 10px;
+    background: #fff; color: var(--patients-ink); font: inherit;
+}
+.patients-search input[type="search"]:focus {
+    outline: 2px solid transparent; border-color: var(--patients-blue);
+    box-shadow: 0 0 0 3px rgba(36, 87, 167, .25);
+}
+.patients-count { margin: 0; color: var(--patients-muted); font-size: 14px; }
+
+/* ---------- Bảng ---------- */
+.patients-table-wrap {
+    overflow-x: auto; background: #fff;
+    border: 1px solid var(--patients-line); border-radius: 14px;
+}
+.patients-table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 15px; }
+.patients-table th {
+    padding: 12px 16px; text-align: left; white-space: nowrap;
+    background: #f1f5fb; color: #334155;
+    font-size: 13px; font-weight: 700;
+    border-bottom: 1px solid var(--patients-line);
+}
+.patients-table td {
+    padding: 13px 16px; vertical-align: middle;
+    border-bottom: 1px solid var(--patients-line);
+}
+.patients-table tbody tr:last-child td { border-bottom: 0; }
+.patients-table tbody tr:hover { background: #f8fbff; }
+.patients-table .patients-code {
+    font-weight: 700; color: var(--patients-blue-dark);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.patients-table .patients-name { font-weight: 650; }
+.patients-table .patients-col-action { text-align: right; white-space: nowrap; }
+
+/* ---------- Badge trạng thái ---------- */
+.patients-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: 999px;
+    background: #f1f5f9; color: #475569;
+    font-size: 13px; font-weight: 650; line-height: 1.5; white-space: nowrap;
+}
+.patients-badge::before {
+    content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+}
+.patients-badge--active,
+.patients-badge--confirmed { background: var(--patients-teal-soft); color: var(--patients-teal); }
+.patients-badge--inactive { background: #f1f5f9; color: #475569; }
+.patients-badge--pending { background: var(--patients-amber-soft); color: var(--patients-amber); }
+
+/* ---------- Trạng thái rỗng ---------- */
+.patients-empty {
+    padding: 44px 24px; text-align: center; color: var(--patients-muted);
+    background: #fff; border: 1px dashed #b8c7dd; border-radius: 14px;
+}
+.patients-empty .patients-icon { width: 40px; height: 40px; color: #8aa6cf; }
+.patients-empty h2 { margin: 10px 0 4px; font-size: 18px; color: var(--patients-ink); }
+.patients-empty p { margin: 0 auto 16px; max-width: 460px; }
+
+/* ---------- Biểu mẫu ---------- */
+.patients-form { display: grid; gap: 16px; }
+.patients-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px;
+}
+.patients-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.patients-field { min-width: 0; }
+.patients-field--wide { grid-column: 1 / -1; }
+.patients-field label {
+    display: block; margin-bottom: 6px;
+    font-size: 14px; font-weight: 650; color: #1e293b;
+}
+.patients-required::after { content: " *"; color: var(--patients-red); }
+.patients-field input,
+.patients-field select,
+.patients-field textarea {
+    display: block; width: 100%; max-width: 100%; min-height: 44px;
+    padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px;
+    background: #fff; color: var(--patients-ink); font: inherit;
+}
+.patients-field textarea { min-height: 112px; resize: vertical; }
+.patients-field input:hover,
+.patients-field select:hover,
+.patients-field textarea:hover { border-color: #94a3b8; }
+.patients-field input:focus,
+.patients-field select:focus,
+.patients-field textarea:focus {
+    outline: 2px solid transparent; border-color: var(--patients-blue);
+    box-shadow: 0 0 0 3px rgba(36, 87, 167, .25);
+}
+.patients-field input[aria-invalid="true"],
+.patients-field select[aria-invalid="true"],
+.patients-field textarea[aria-invalid="true"] { border-color: var(--patients-red); }
+.patients-field--error input,
+.patients-field--error select,
+.patients-field--error textarea { border-color: var(--patients-red); }
+.patients-field-error { margin: 6px 0 0; color: var(--patients-red); font-size: 13px; font-weight: 650; }
+
+.patients-alert {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 14px 16px; border: 1px solid; border-radius: 12px;
+}
+.patients-alert p { margin: 4px 0 0; }
+.patients-alert--error { background: var(--patients-red-soft); border-color: #fecaca; color: #991b1b; }
+.patients-alert--warning { background: var(--patients-amber-soft); border-color: #f5c98b; color: var(--patients-amber); }
+
+/* ---------- Chi tiết hồ sơ ---------- */
+.patients-detail {
+    display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 16px; align-items: start;
+}
+.patients-detail-wide { grid-column: 1 / -1; }
+.patients-detail-col { display: grid; gap: 16px; }
+.patients-dl {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 20px; margin: 0;
+}
+.patients-dl--single { grid-template-columns: 1fr; }
+.patients-dl--compact { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.patients-dl > div { min-width: 0; }
+.patients-dl-wide { grid-column: 1 / -1; }
+.patients-dl dt { font-size: 13px; font-weight: 650; color: var(--patients-muted); }
+.patients-dl dd { margin: 2px 0 0; font-weight: 550; overflow-wrap: anywhere; }
+.patients-timestamps { margin: 20px 0 0; color: var(--patients-muted); font-size: 13px; }
+
+.patients-medical-body {
+    display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px;
+}
+.patients-label { margin: 0 0 6px; font-size: 13px; font-weight: 650; color: var(--patients-muted); }
+.patients-alert-text {
+    padding: 14px 16px; background: #fff; border: 1px solid var(--patients-line);
+    border-radius: 12px; line-height: 1.7; overflow-wrap: anywhere;
+}
+.patients-medical--pending { background: #fffaf2; border-color: #f5c98b; }
+.patients-medical--pending .patients-card-title { border-color: #f5c98b; }
+.patients-medical--confirmed { background: #f4fbf9; border-color: #9bd8cf; }
+.patients-medical--confirmed .patients-card-title { border-color: #9bd8cf; }
+
+/* ---------- Tóm tắt hồ sơ (trang liên kết) ---------- */
+.patients-summary { margin-bottom: 16px; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 960px) {
+    .patients-detail,
+    .patients-medical-body { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+    .patients-card { padding: 18px; }
+    .patients-grid,
+    .patients-grid--3,
+    .patients-dl { grid-template-columns: 1fr; }
+    .patients-header > .patients-button,
+    .patients-header > .patients-actions { width: 100%; }
+    .patients-actions .patients-button { flex: 1 1 100%; }
+    .patients-search { max-width: none; }
+    .patients-search .patients-button { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .patients-page * { transition: none !important; }
+}
+
+/* ==========================================
+   ACCOUNT PASSWORD - NHA KHOA THANH TICH
+   ========================================== */
+
+.account-password-page {
+    width: min(1000px, 100%);
+    margin: 48px auto;
+    color: #123332;
+}
+
+.account-password-grid {
+    display: grid;
+    grid-template-columns: 1fr .95fr;
+    align-items: center;
+    gap: 55px;
+}
+
+.account-password-kicker {
+    color: #166A67;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+}
+
+.account-password-intro h1 {
+    margin: 18px 0;
+    font-family: "Playfair Display", serif;
+    font-size: clamp(32px, 4vw, 47px);
+    line-height: 1.25;
+}
+
+.account-password-intro h1 em {
+    display: block;
+    color: #166A67;
+    font-weight: 500;
+}
+
+.account-password-intro > p {
+    color: #5F6E6D;
+    font-size: 14px;
+    line-height: 1.9;
+}
+
+.account-password-decoration {
+    margin-top: 28px;
+    color: #5F6E6D;
+    font-size: 12px;
+}
+
+.account-password-decoration span {
+    color: #C8A24E;
+    margin-right: 8px;
+}
+
+/* Form */
+
+.account-password-card {
+    width: 100%;
+    min-width: 0;
+    padding: 36px;
+    background: #fff;
+    border: 1px solid #EEE5D6;
+    border-radius: 28px 28px 80px 28px;
+    box-shadow: 0 20px 50px rgba(11, 38, 37, .10);
+}
+
+.account-password-card h2 {
+    margin: 0 0 7px;
+    font-family: "Playfair Display", serif;
+    font-size: 25px;
+}
+
+.account-password-description {
+    margin-bottom: 23px;
+    color: #5F6E6D;
+    font-size: 12px;
+}
+
+.account-password-field {
+    margin-bottom: 17px;
+}
+
+.account-password-field label {
+    display: block;
+    margin-bottom: 7px;
+    color: #5F6E6D;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.account-password-input-wrap {
+    position: relative;
+}
+
+.account-password-input-wrap input {
+    width: 100%;
+    min-width: 0;
+    padding: 12px 65px 12px 14px;
+    border: 1.5px solid #E7DFCF;
+    border-radius: 12px;
+    background: #FDFBF7;
+    color: #123332;
+    font: inherit;
+    font-size: 13px;
+}
+
+.account-password-input-wrap input:focus {
+    outline: none;
+    border-color: #166A67;
+    box-shadow: 0 0 0 4px rgba(22, 106, 103, .11);
+}
+
+.account-password-eye {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+    border: 0;
+    background: none;
+    color: #166A67;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.account-password-hint {
+    margin: 5px 0 16px;
+    color: #758582;
+    font-size: 10px;
+    line-height: 1.7;
+}
+
+.account-password-submit {
+    width: 100%;
+    min-height: 47px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 18px;
+    border: 0;
+    border-radius: 50px;
+    background: linear-gradient(135deg, #D9B46A, #C8A24E);
+    color: #2A2113;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 9px 20px rgba(200, 162, 78, .25);
+    text-decoration: none;
+}
+
+.account-password-submit:hover {
+    color: #2A2113;
+    text-decoration: none;
+    filter: brightness(1.03);
+}
+
+.account-password-back {
+    display: block;
+    width: fit-content;
+    margin: 20px auto 0;
+    color: #5F6E6D;
+    font-size: 11px;
+    text-decoration: none;
+}
+
+.account-password-back:hover {
+    color: #166A67;
+}
+
+.account-password-error {
+    padding: 12px;
+    margin-bottom: 15px;
+    border: 1px solid #F1D1CB;
+    border-radius: 10px;
+    background: #FFF1EF;
+    color: #B3403A;
+    font-size: 12px;
+}
+
+.account-password-field-error {
+    margin-top: 5px;
+    color: #B3403A;
+    font-size: 11px;
+}
+
+/* Success */
+
+.account-password-done-card {
+    max-width: 570px;
+    margin: 55px auto;
+    padding: 45px;
+    border: 1px solid #EEE5D6;
+    border-radius: 28px 28px 85px 28px;
+    background: #fff;
+    box-shadow: 0 20px 50px rgba(11, 38, 37, .10);
+    text-align: center;
+}
+
+.account-password-success-icon {
+    width: 65px;
+    height: 65px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 22px;
+    border-radius: 50%;
+    background: #DCECEA;
+    color: #166A67;
+}
+
+.account-password-success-icon svg {
+    width: 32px;
+    height: 32px;
+}
+
+.account-password-done-card h1 {
+    margin: 13px 0;
+    font-family: "Playfair Display", serif;
+    font-size: 30px;
+}
+
+.account-password-done-card > p {
+    margin-bottom: 25px;
+    color: #5F6E6D;
+    font-size: 13px;
+    line-height: 1.9;
+}
+
+.account-password-done-button {
+    max-width: 240px;
+    margin: auto;
+}
+
+/* Responsive */
+
+@media (max-width: 760px) {
+    .account-password-page {
+        margin: 25px auto;
+    }
+
+    .account-password-grid {
+        grid-template-columns: 1fr;
+        gap: 28px;
+    }
+
+    .account-password-intro {
+        text-align: center;
+    }
+
+    .account-password-card {
+        padding: 28px 22px 38px;
+    }
+
+    .account-password-done-card {
+        padding: 32px 22px;
+        margin: 25px auto;
+    }
+}

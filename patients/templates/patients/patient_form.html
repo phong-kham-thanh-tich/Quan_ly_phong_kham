@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title|default:"Hồ sơ bệnh nhân" }} · Phòng khám Thành Tích{% endblock %}
+
+{% block content %}
+<div class="patients-page">
+
+    <header class="patients-header">
+        <div class="patients-title">
+            <span class="patients-title-icon">
+                <svg class="patients-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM12 10v6M9 13h6"/></svg>
+            </span>
+            <div>
+                <h1>{{ page_title|default:"Hồ sơ bệnh nhân" }}</h1>
+                <p>
+                    {% if patient %}Mã bệnh nhân: <span class="patients-code-tag">{{ patient.code|default:"—" }}</span>. {% endif %}Các trường có dấu <span aria-hidden="true">*</span> là bắt buộc.
+                </p>
+            </div>
+        </div>
+    </header>
+
+    <form class="patients-form" method="post" novalidate>
+        {% csrf_token %}
+
+        {% if form.errors %}
+            <div class="patients-alert patients-alert--error" role="alert">
+                <svg class="patients-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>
+                <div>
+                    <strong>{% if form.non_field_errors %}Không thể lưu hồ sơ.{% else %}Vui lòng kiểm tra lại các trường được đánh dấu.{% endif %}</strong>
+                    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        <section class="patients-card" aria-labelledby="patients-sec-personal">
+            <h2 class="patients-card-title" id="patients-sec-personal">
+                <svg class="patients-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+                Thông tin cá nhân
+            </h2>
+            <div class="patients-grid">
+                {% with f=form.full_name %}
+                <div class="patients-field{% if f.errors %} patients-field--error{% endif %}">
+                    <label for="{{ f.id_for_label }}"{% if f.field.required %} class="patients-required"{% endif %}>{{ f.label }}</label>
+                    {{ f }}
+                    {% for error in f.errors %}<p class="patients-field-error">{{ error }}</p>{% endfor %}
+                </div>
+                {% endwith %}
+                {% with f=form.dob %}
+                <div class="patients-field{% if f.errors %} patients-field--error{% endif %}">
+                    <label for="{{ f.id_for_label }}"{% if f.field.required %} class="patients-required"{% endif %}>{{ f.label }}</label>
+                    {{ f }}
+                    {% for error in f.errors %}<p class="patients-field-error">{{ error }}</p>{% endfor %}
+                </div>
+                {% endwith %}
+                {% with f=form.gender %}
+                <div class="patients-field{% if f.errors %} patients-field--error{% endif %}">
+                    <label for="{{ f.id_for_label }}"{% if f.field.required %} class="patients-required"{% endif %}>{{ f.label }}</label>
+                    {{ f }}
+                    {% for error in f.errors %}<p class="patients-field-error">{{ error }}</p>{% endfor %}
+                </div>
+                {% endwith %}
+                {% with f=form.phone %}
+                <div class="patients-field{% if f.errors %} patients-field--error{% endif %}">
+                    <label for="{{ f.id_for_label }}"{% if f.field.required %} class="patients-required"{% endif %}>{{ f.label }}</label>
+                    {{ f }}
+                    {% for error in f.errors %}<p class="patients-field-error">{{ error }}</p>{% endfor %}
+                </div>
+                {% endwith %}
+                {% with f=form.email %}
+                <div class="patients-field{% if f.errors %} patients-field--error{% endif %}">
+                    <label for="{{ f.id_for_label }}"{% if f.field.required %} class="patients-required"{% endif %}>{{ f.label }}</label>
+                    {{ f }}
+                    {% for error in f.errors %}<p class="patients-field-error">{{ error }}</p>{% endfor %}
+                </div>
+                {% endwith %}
+                {% with f=form.address %}
+                <div class="patients-field{% if f.errors %} patients-field--error{% endif %}">
+                    <label for="{{ f.id_for_label }}"{% if f.field.required %} class="patients-required"{% endif %}>{{ f.label }}</label>
+                    {{ f }}
+                    {% for error in f.errors %}<p class="patients-field-error">{{ error }}</p>{% endfor %}
+                </div>
+                {% endwith %}
+            </div>
+        </section>
+
+        <section class="patients-card" aria-labelledby="patients-sec-guardian">
+            <h2 class="patients-card-title" id="patients-sec-guardian">
+                <svg class="patients-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>
+                Thông tin người giám hộ
+            </h2>
+            <p class="patients-hint patients-hint--section">Bắt buộc nhập đủ ba trường này nếu bệnh nhân dưới 18 tuổi.</p>
+            <div class="patients-grid patients-grid--3">
+                {% with f=form.guardian_name %}
+                <div class="patients-field{% if f.errors %} patients-field--error{% endif %}">
+                    <label for="{{ f.id_for_label }}"{% if f.field.required %} class="patients-required"{% endif %}>{{ f.label }}</label>
+                    {{ f }}
+                    {% for error in f.errors %}<p class="patients-field-error">{{ error }}</p>{% endfor %}
+                </div>
+                {% endwith %}
+                {% with f=form.guardian_relation %}
+                <div class="patients-field{% if f.errors %} patients-field--error{% endif %}">
+                    <label for="{{ f.id_for_label }}"{% if f.field.required %} class="patients-required"{% endif %}>{{ f.label }}</label>
+                    {{ f }}
+                    {% for error in f.errors %}<p class="patients-field-error">{{ error }}</p>{% endfor %}
+                </div>
+                {% endwith %}
+                {% with f=form.guardian_phone %}
+                <div class="patients-field{% if f.errors %} patients-field--error{% endif %}">
+                    <label for="{{ f.id_for_label }}"{% if f.field.required %} class="patients-required"{% endif %}>{{ f.label }}</label>
+                    {{ f }}
+                    {% for error in f.errors %}<p class="patients-field-error">{{ error }}</p>{% endfor %}
+                </div>
+                {% endwith %}
+            </div>
+        </section>
+
+        <section class="patients-card" aria-labelledby="patients-sec-extra">
+            <h2 class="patients-card-title" id="patients-sec-extra">
+                <svg class="patients-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v5a4 4 0 0 0 8 0V3M9 12v3a5 5 0 0 0 10 0v-1"/><circle cx="19" cy="12" r="2"/></svg>
+                Thông tin bổ sung
+            </h2>
+            <div class="patients-grid">
+                {% with f=form.emergency_contact %}
+                <div class="patients-field{% if f.errors %} patients-field--error{% endif %}">
+                    <label for="{{ f.id_for_label }}"{% if f.field.required %} class="patients-required"{% endif %}>{{ f.label }}</label>
+                    {{ f }}
+                    {% for error in f.errors %}<p class="patients-field-error">{{ error }}</p>{% endfor %}
+                </div>
+                {% endwith %}
+                {% with f=form.referral_source %}
+                <div class="patients-field{% if f.errors %} patients-field--error{% endif %}">
+                    <label for="{{ f.id_for_label }}"{% if f.field.required %} class="patients-required"{% endif %}>{{ f.label }}</label>
+                    {{ f }}
+                    {% for error in f.errors %}<p class="patients-field-error">{{ error }}</p>{% endfor %}
+                </div>
+                {% endwith %}
+                {% with f=form.medical_alerts %}
+                <div class="patients-field patients-field--wide{% if f.errors %} patients-field--error{% endif %}">
+                    <label for="{{ f.id_for_label }}"{% if f.field.required %} class="patients-required"{% endif %}>{{ f.label }}</label>
+                    {{ f }}
+                    <p class="patients-hint">Nội dung này được ghi nhận là bệnh nhân tự khai báo và cần bác sĩ xác nhận.</p>
+                    {% for error in f.errors %}<p class="patients-field-error">{{ error }}</p>{% endfor %}
+                </div>
+                {% endwith %}
+            </div>
+        </section>
+
+        {% if "relationship" in form.fields %}
+        <section class="patients-card" aria-labelledby="patients-sec-link">
+            <h2 class="patients-card-title" id="patients-sec-link">
+                <svg class="patients-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+                Liên kết tài khoản
+            </h2>
+            <p class="patients-hint patients-hint--section">Chọn mối quan hệ giữa tài khoản đang đăng nhập và hồ sơ này.</p>
+            <div class="patients-grid">
+                {% with f=form.relationship %}
+                <div class="patients-field{% if f.errors %} patients-field--error{% endif %}">
+                    <label for="{{ f.id_for_label }}"{% if f.field.required %} class="patients-required"{% endif %}>{{ f.label }}</label>
+                    {{ f }}
+                    {% for error in f.errors %}<p class="patients-field-error">{{ error }}</p>{% endfor %}
+                </div>
+                {% endwith %}
+            </div>
+        </section>
+        {% endif %}
+
+        <div class="patients-actions">
+            <button class="patients-button patients-button--primary" type="submit">Lưu hồ sơ</button>
+            {% if patient %}
+                <a class="patients-button patients-button--secondary" href="{% url 'patients:detail' patient_id=patient.pk %}">Hủy</a>
+            {% else %}
+                <a class="patients-button patients-button--secondary" href="{% url 'patients:index' %}">Hủy</a>
+            {% endif %}
+        </div>
+    </form>
+
+</div>
+{% endblock %}

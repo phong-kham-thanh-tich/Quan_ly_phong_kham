@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}{{ patient.full_name }} · Hồ sơ bệnh nhân · Phòng khám Thành Tích{% endblock %}
+
+{% block content %}
+<div class="patients-page">
+
+    <header class="patients-header">
+        <div class="patients-title">
+            <span class="patients-title-icon">
+                <svg class="patients-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM12 10v6M9 13h6"/></svg>
+            </span>
+            <div>
+                <h1>{{ patient.full_name|default:"—" }}</h1>
+                <div class="patients-meta">
+                    <span class="patients-code-tag">{{ patient.code|default:"—" }}</span>
+                    {% if patient.record_status == "following" %}
+                        <span class="patients-badge patients-badge--active">{{ patient.get_record_status_display }}</span>
+                    {% else %}
+                        <span class="patients-badge patients-badge--inactive">{{ patient.get_record_status_display }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="patients-actions">
+            <a class="patients-button patients-button--primary" href="{% url 'patients:update' patient_id=patient.pk %}">Cập nhật hồ sơ</a>
+            {% if not has_active_link %}
+                {% if user.role == "receptionist" or user.role == "manager" or user.role == "admin" %}
+                    <a class="patients-button patients-button--secondary" href="{% url 'patients:link_account' patient_id=patient.pk %}">Liên kết tài khoản</a>
+                {% endif %}
+            {% endif %}
+            <a class="patients-button patients-button--ghost" href="{% url 'patients:index' %}">Quay lại danh sách</a>
+        </div>
+    </header>
+
+    <div class="patients-detail">
+
+        <section class="patients-card patients-detail-wide patients-medical{% if patient.medical_alerts %}{% if patient.medical_alerts_status == 'doctor_confirmed' %} patients-medical--confirmed{% else %} patients-medical--pending{% endif %}{% endif %}" aria-labelledby="patients-sec-medical">
+            <h2 class="patients-card-title" id="patients-sec-medical">
+                <svg class="patients-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v5a4 4 0 0 0 8 0V3M9 12v3a5 5 0 0 0 10 0v-1"/><circle cx="19" cy="12" r="2"/></svg>
+                Thông tin y tế
+            </h2>
+            <div class="patients-medical-body">
+                <div>
+                    <p class="patients-label">Lưu ý y tế / Dị ứng</p>
+                    <div class="patients-alert-text">{{ patient.medical_alerts|linebreaksbr|default:"—" }}</div>
+                </div>
+                <div>
+                <dl class="patients-dl patients-dl--single">
+                    <div>
+                        <dt>Trạng thái xác nhận</dt>
+                        <dd>
+                            {% if patient.medical_alerts_status == "doctor_confirmed" %}
+                                <span class="patients-badge patients-badge--confirmed">{{ patient.get_medical_alerts_status_display }}</span>
+                            {% else %}
+                                <span class="patients-badge patients-badge--pending">{{ patient.get_medical_alerts_status_display }}</span>
+                            {% endif %}
+                        </dd>
+                    </div>
+                    {% if patient.medical_alerts_status == "doctor_confirmed" %}
+                        <div>
+                            <dt>Bác sĩ xác nhận</dt>
+                            <dd>
+                                {% with doctor=patient.medical_alerts_confirmed_by %}
+                                    {% firstof doctor.employee.full_name doctor.get_full_name doctor.login_id "—" %}
+                                {% endwith %}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Thời điểm xác nhận</dt>
+                            <dd>{{ patient.medical_alerts_confirmed_at|date:"d/m/Y H:i"|default:"—" }}</dd>
+                        </div>
+                    {% endif %}
+                </dl>
+                {% if patient.medical_alerts and patient.medical_alerts_status != "doctor_confirmed" %}
+                    <p class="patients-hint">Nội dung này do bệnh nhân khai báo và chưa được bác sĩ xác nhận.</p>
+                {% endif %}
+                </div>
+            </div>
+        </section>
+
+        <section class="patients-card" aria-labelledby="patients-sec-main">
+            <h2 class="patients-card-title" id="patients-sec-main">
+                <svg class="patients-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+                Thông tin chính
+            </h2>
+            <dl class="patients-dl">
+                <div><dt>Mã bệnh nhân</dt><dd>{{ patient.code|default:"—" }}</dd></div>
+                <div><dt>Họ và tên</dt><dd>{{ patient.full_name|default:"—" }}</dd></div>
+                <div><dt>Ngày sinh</dt><dd>{{ patient.dob|date:"d/m/Y"|default:"—" }}</dd></div>
+                <div><dt>Giới tính</dt><dd>{{ patient.gender|default:"—" }}</dd></div>
+                <div><dt>Số điện thoại</dt><dd>{{ patient.phone|default:"—" }}</dd></div>
+                <div><dt>Email</dt><dd>{{ patient.email|default:"—" }}</dd></div>
+                <div class="patients-dl-wide"><dt>Địa chỉ</dt><dd>{{ patient.address|default:"—" }}</dd></div>
+                <div>
+                    <dt>Trạng thái hồ sơ</dt>
+                    <dd>
+                        {% if patient.record_status == "following" %}
+                            <span class="patients-badge patients-badge--active">{{ patient.get_record_status_display }}</span>
+                        {% else %}
+                            <span class="patients-badge patients-badge--inactive">{{ patient.get_record_status_display }}</span>
+                        {% endif %}
+                    </dd>
+                </div>
+            </dl>
+            <p class="patients-timestamps">Tạo lúc {{ patient.created_at|date:"d/m/Y H:i" }} · Cập nhật lúc {{ patient.updated_at|date:"d/m/Y H:i" }}</p>
+        </section>
+
+        <div class="patients-detail-col">
+            <section class="patients-card" aria-labelledby="patients-sec-guardian">
+                <h2 class="patients-card-title" id="patients-sec-guardian">
+                    <svg class="patients-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>
+                    Thông tin người giám hộ
+                </h2>
+                <dl class="patients-dl patients-dl--single">
+                    <div><dt>Tên người giám hộ</dt><dd>{{ patient.guardian_name|default:"—" }}</dd></div>
+                    <div><dt>Quan hệ</dt><dd>{{ patient.guardian_relation|default:"—" }}</dd></div>
+                    <div><dt>Số điện thoại</dt><dd>{{ patient.guardian_phone|default:"—" }}</dd></div>
+                </dl>
+            </section>
+
+            <section class="patients-card" aria-labelledby="patients-sec-extra">
+                <h2 class="patients-card-title" id="patients-sec-extra">
+                    <svg class="patients-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM12 10v6M9 13h6"/></svg>
+                    Thông tin bổ sung
+                </h2>
+                <dl class="patients-dl patients-dl--single">
+                    <div><dt>Liên hệ khẩn cấp</dt><dd>{{ patient.emergency_contact|default:"—" }}</dd></div>
+                    <div><dt>Nguồn giới thiệu</dt><dd>{{ patient.referral_source|default:"—" }}</dd></div>
+                </dl>
+            </section>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

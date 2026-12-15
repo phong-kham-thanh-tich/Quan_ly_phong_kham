@@ -1,0 +1,262 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#faf7f1">
+
+    <title>Đăng nhập nhân viên | Nha khoa Thành Tích</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{% static 'css/staff_login.css' %}">
+</head>
+
+<body class="staff-login-page">
+
+<main class="staff-login-wrap">
+
+    <!-- BÊN TRÁI: THƯƠNG HIỆU -->
+    <section class="staff-login-intro">
+
+        <a href="{% url 'core:home' %}" class="staff-brand">
+
+            <span class="staff-brand-mark">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3.2c-3.6 0-6.2 2.3-6.2 5.9
+                    0 2.7 1.2 4.2 1.5 6.9.2 1.7.5 4.3 2 4.3
+                    1.4 0 1.1-3.1 1.9-3.1s.7 3.1 1.9 3.1
+                    1.2-3.1 1.9-3.1 0 3.1 1.9 3.1
+                    c1.5 0 1.8-2.6 2-4.3.3-2.7 1.5-4.2
+                    1.5-6.9 0-3.6-2.8-6-6.4-6z"/>
+                </svg>
+            </span>
+
+            <span class="staff-brand-name">
+                Thành Tích
+                <small>NHA KHOA</small>
+            </span>
+
+        </a>
+
+        <div class="staff-intro-content">
+
+            <span class="staff-kicker">
+                DÀNH CHO NHÂN VIÊN
+            </span>
+
+            <h1>
+                Bắt đầu ca làm
+                bằng <em>sự tận tâm</em>
+            </h1>
+
+            <p class="staff-lead">
+                Đăng nhập để xem lịch hẹn, hồ sơ bệnh nhân
+                và công việc trong ngày.
+            </p>
+
+            <div class="staff-intro-decoration">
+                <span></span>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3.2c-3.6 0-6.2 2.3-6.2 5.9
+                    0 2.7 1.2 4.2 1.5 6.9.2 1.7.5 4.3 2 4.3
+                    1.4 0 1.1-3.1 1.9-3.1s.7 3.1 1.9 3.1
+                    1.2-3.1 1.9-3.1 0 3.1 1.9 3.1
+                    c1.5 0 1.8-2.6 2-4.3.3-2.7 1.5-4.2
+                    1.5-6.9 0-3.6-2.8-6-6.4-6z"/>
+                </svg>
+                <span></span>
+            </div>
+
+            <p class="staff-intro-caption">
+                Nha khoa Thành Tích · Cổng làm việc nội bộ
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- BÊN PHẢI: FORM ĐĂNG NHẬP -->
+    <section class="staff-login-form-area">
+
+        <form method="post" class="staff-login-card">
+
+            {% csrf_token %}
+
+            <h2>Đăng nhập</h2>
+
+            <p class="staff-form-description">
+                Vui lòng nhập thông tin tài khoản nhân viên.
+            </p>
+
+            {% if form.non_field_errors %}
+                <div class="staff-alert" role="alert">
+                    {% for error in form.non_field_errors %}
+                        <p>{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="staff-field">
+
+                <label for="staff-username">
+                    Tên đăng nhập
+                </label>
+
+                <input
+                    type="text"
+                    name="{{ form.username.html_name }}"
+                    id="staff-username"
+                    value="{{ form.username.value|default_if_none:'' }}"
+                    placeholder="Nhập tên đăng nhập"
+                    autocomplete="username"
+                    autofocus
+                    required
+                >
+
+                {% for error in form.username.errors %}
+                    <p class="staff-field-error">{{ error }}</p>
+                {% endfor %}
+
+            </div>
+
+
+            <div class="staff-field">
+
+                <label for="staff-password">
+                    Mật khẩu
+                </label>
+
+                <div class="staff-password-wrap">
+
+                    <input
+                        type="password"
+                        name="{{ form.password.html_name }}"
+                        id="staff-password"
+                        placeholder="Nhập mật khẩu"
+                        autocomplete="current-password"
+                        required
+                    >
+
+                    <button
+                        type="button"
+                        class="staff-link-button staff-eye-button"
+                        id="staff-eye"
+                        aria-label="Hiện mật khẩu"
+                        aria-pressed="false"
+                    >
+                        Hiện
+                    </button>
+
+                </div>
+
+                {% for error in form.password.errors %}
+                    <p class="staff-field-error">{{ error }}</p>
+                {% endfor %}
+
+            </div>
+
+
+            {% if next %}
+                <input type="hidden" name="next" value="{{ next }}">
+            {% endif %}
+
+
+            <div class="staff-login-message" aria-live="polite">
+
+                <p id="staff-help" hidden>
+                    Vui lòng liên hệ quản lý phòng khám
+                    để được hỗ trợ cấp lại mật khẩu.
+                </p>
+
+            </div>
+
+            <button type="submit" class="staff-submit-button">
+                Đăng nhập
+                <span aria-hidden="true">→</span>
+            </button>
+
+            <div class="staff-form-bottom">
+
+                <button
+                    type="button"
+                    class="staff-link-button"
+                    id="staff-forgot"
+                    aria-expanded="false"
+                    aria-controls="staff-help"
+                >
+                    Quên mật khẩu?
+                </button>
+
+                <a href="{% url 'core:home' %}">
+                    ← Về trang chủ
+                </a>
+
+            </div>
+
+            <div class="staff-demo-note">
+                <span class="staff-demo-icon">✦</span>
+                <p>
+                    Cổng dành riêng cho lễ tân, bác sĩ,
+                    thu ngân, quản lý và quản trị viên.
+                </p>
+            </div>
+
+        </form>
+
+    </section>
+
+</main>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const password = document.getElementById("staff-password");
+    const eye = document.getElementById("staff-eye");
+
+    const forgot = document.getElementById("staff-forgot");
+    const help = document.getElementById("staff-help");
+
+    // Hiện hoặc ẩn mật khẩu
+    eye.addEventListener("click", function () {
+
+        const isHidden = password.type === "password";
+
+        password.type = isHidden ? "text" : "password";
+
+        eye.textContent = isHidden ? "Ẩn" : "Hiện";
+
+        eye.setAttribute(
+            "aria-label",
+            isHidden ? "Ẩn mật khẩu" : "Hiện mật khẩu"
+        );
+
+        eye.setAttribute("aria-pressed", String(isHidden));
+
+    });
+
+
+    // Hướng dẫn khi quên mật khẩu
+    forgot.addEventListener("click", function () {
+
+        const isHidden = help.hidden;
+
+        help.hidden = !isHidden;
+
+        forgot.setAttribute("aria-expanded", String(isHidden));
+
+    });
+
+});
+</script>
+
+</body>
+</html>

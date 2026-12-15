@@ -111,8 +111,42 @@ class Employee(models.Model):
             raise ValidationError(errors)
 
     def save(self, *args, **kwargs):
+        # Lấy trạng thái trước khi cập nhật Employee.
+        previous_status = None
+
+        if self.pk:
+            previous_status = (
+                Employee.objects
+                .filter(pk=self.pk)
+                .values_list("status", flat=True)
+                .first()
+            )
+
         self.full_clean()
-        return super().save(*args, **kwargs)
+
+        result = super().save(*args, **kwargs)
+
+        # Chỉ xử lý khi trường status thực sự được lưu.
+        update_fields = kwargs.get("update_fields")
+        status_was_saved = (
+            update_fields is None or "status" in update_fields
+        )
+
+        # Khi nhân viên chuyển sang trạng thái đã nghỉ việc,
+        # tự động khóa tất cả tài khoản liên kết.
+        if (
+            status_was_saved
+            and self.status == self.Status.TERMINATED
+            and previous_status != self.Status.TERMINATED
+        ):
+            from accounts.models import User
+
+            User.objects.filter(employee_id=self.pk).update(
+                status=User.Status.LOCKED,
+                is_active=False,
+            )
+
+        return result
 
     def __str__(self):
         return f"{self.code} - {self.full_name}"
