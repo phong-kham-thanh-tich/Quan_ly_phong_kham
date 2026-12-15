@@ -97,14 +97,60 @@ class User(AbstractUser):
 
         if self.role == self.Role.PATIENT:
             if self.employee_id is not None:
-                raise ValidationError({"employee": "Tài khoản bệnh nhân không liên kết Employee."})
+                raise ValidationError({
+                    "employee": "Tài khoản bệnh nhân không liên kết Employee."
+                })
+
             if not re.fullmatch(r"0\d{9}", self.login_id or ""):
-                raise ValidationError({"login_id": "Số điện thoại đăng nhập phải gồm 10 chữ số và bắt đầu bằng 0."})
-        else:
-            if self.employee_id is None:
-                raise ValidationError({"employee": "Tài khoản nhân viên bắt buộc liên kết hồ sơ Employee."})
-            if not re.fullmatch(r"[a-z0-9._-]+", self.login_id or ""):
-                raise ValidationError({"login_id": "Username nhân viên chỉ gồm chữ thường không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang."})
+                raise ValidationError({
+                    "login_id": (
+                        "Số điện thoại đăng nhập phải gồm 10 chữ số "
+                        "và bắt đầu bằng 0."
+                    )
+                })
+
+            return
+
+        if self.employee_id is None:
+            raise ValidationError({
+                "employee": (
+                    "Tài khoản nhân viên bắt buộc liên kết "
+                    "hồ sơ Employee."
+                )
+            })
+
+        # Mỗi vai trò đăng nhập phải khớp với chức danh Employee.
+        role_job_title_map = {
+            self.Role.RECEPTIONIST: "receptionist",
+            self.Role.CASHIER: "cashier",
+            self.Role.DOCTOR: "doctor",
+            self.Role.MANAGER: "manager",
+            self.Role.ADMIN: "admin",
+        }
+
+        expected_job_title = role_job_title_map.get(self.role)
+
+        if expected_job_title is None:
+            raise ValidationError({
+                "role": "Vai trò đăng nhập không hợp lệ."
+            })
+
+        if self.employee.job_title != expected_job_title:
+            raise ValidationError({
+                "role": (
+                    f"Vai trò {self.get_role_display()} không khớp "
+                    f"với chức danh "
+                    f"{self.employee.get_job_title_display()}."
+                )
+            })
+
+        if not re.fullmatch(r"[a-z0-9._-]+", self.login_id or ""):
+            raise ValidationError({
+                "login_id": (
+                    "Username nhân viên chỉ gồm chữ thường không dấu, "
+                    "số, dấu chấm, gạch dưới hoặc gạch ngang."
+                )
+            })
 
     def save(self, *args, **kwargs):
         self.login_id = (self.login_id or "").strip()

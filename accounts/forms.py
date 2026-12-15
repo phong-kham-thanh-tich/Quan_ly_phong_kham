@@ -5,6 +5,7 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 
 from .models import User
 
@@ -33,6 +34,16 @@ class LoginForm(AuthenticationForm):
             }
         ),
     )
+
+    def confirm_login_allowed(self, user):
+        super().confirm_login_allowed(user)
+
+        # Không cho đăng nhập khi vẫn còn thời gian khóa tạm thời.
+        if user.locked_until and user.locked_until > timezone.now():
+            raise ValidationError(
+                "Tài khoản đang bị khóa tạm thời. "
+                "Vui lòng thử lại sau."
+            )
 
 
 class PatientRegistrationForm(forms.Form):
@@ -120,6 +131,7 @@ class PatientRegistrationForm(forms.Form):
             role=User.Role.PATIENT,
         )
 
+
 class PatientLoginForm(LoginForm):
     """Chỉ cho phép tài khoản bệnh nhân đăng nhập."""
 
@@ -160,4 +172,13 @@ class StaffLoginForm(LoginForm):
             raise ValidationError(
                 "Đây là cổng dành cho nhân viên. "
                 "Vui lòng sử dụng cổng đăng nhập khách hàng."
+            )
+
+        # Chặn đăng nhập nếu nhân viên đã nghỉ việc.
+        if (
+            user.employee_id
+            and user.employee.status == "terminated"
+        ):
+            raise ValidationError(
+                "Nhân viên đã nghỉ việc nên không thể đăng nhập."
             )
