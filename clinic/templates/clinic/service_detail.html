@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Chi tiết dịch vụ – Phòng khám Thành Tích{% endblock %}
+{% block content %}
+<section class="page-section">
+    <h1>{{ service.code }} – {{ service.name }}</h1>
+    <dl>
+        <dt>Mô tả</dt>
+        <dd>{{ service.description|default:"Không có mô tả" }}</dd>
+        <dt>Thời lượng dự kiến</dt>
+        <dd>{{ service.duration_minutes }} phút</dd>
+        <dt>Đơn giá</dt>
+        <dd>{{ service.price }} VNĐ</dd>
+        <dt>Trạng thái</dt>
+        <dd>{{ service.get_status_display }}</dd>
+    </dl>
+    <p>
+        <a href="{% url 'clinic:service_update' service.pk %}">Chỉnh sửa</a>
+        <form method="post" action="{% url 'clinic:service_toggle_status' service.pk %}" class="inline-form">
+            {% csrf_token %}
+            <button type="submit">
+                {% if service.status == "ACTIVE" %}Ngừng cung cấp{% else %}Kích hoạt dịch vụ{% endif %}
+            </button>
+        </form>
+        <a href="{% url 'clinic:service_list' %}">Quay lại danh sách</a>
+    </p>
+</section>
+{% endblock %}
