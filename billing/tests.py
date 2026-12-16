@@ -2,6 +2,7 @@ import datetime
 from decimal import Decimal
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
@@ -125,6 +126,7 @@ class BillingAndReportsTestCase(TestCase):
         self.assertEqual(report["total_invoices"], 1)
         self.assertEqual(report["net_revenue"], Decimal("100000"))
         self.assertEqual(len(report["service_summary"]), 1)
+
     def test_7_locked_cashier_cannot_create_or_pay_invoice(self):
         self.exam.status = "COMPLETED"
         self.exam.save()
@@ -160,6 +162,7 @@ class BillingAndReportsTestCase(TestCase):
         inv = create_invoice(self.exam, self.cashier)
         with self.assertRaises(PermissionDenied):
             pay(inv, Payment.Method.CASH, self.manager)
+
     def test_11_invalid_payment_method_is_rejected(self):
         self.exam.status = "COMPLETED"
         self.exam.save()
@@ -168,3 +171,51 @@ class BillingAndReportsTestCase(TestCase):
             pay(inv, "bitcoin", self.cashier)
         self.assertEqual(inv.payments.count(), 0)
 
+    def test_12_add_item_rejects_inactive_service(self):
+        self.exam.status = "COMPLETED"
+        self.exam.save()
+        inv = create_invoice(self.exam, self.cashier)
+        inactive_service = Service.objects.create(
+            code="DV99", name="Dịch vụ ngừng", duration_minutes=30, price=Decimal("150000"), status="INACTIVE"
+        )
+        with self.assertRaises(ValidationError):
+            add_item(inv, inactive_service, 1, self.cashier)
+        self.assertEqual(inv.items.count(), 1)
+
+    def test_13_refund_rejected_when_paid_invoice_has_no_original_payment(self):
+        self.exam.status = "COMPLETED"
+        self.exam.save()
+        inv = create_invoice(self.exam, self.cashier)
+        inv.status = Invoice.Status.PAID
+        inv.save(update_fields=["status"])
+
+        with self.assertRaises(ValidationError):
+            cancel_or_refund(inv, "Hoàn tiền thiếu giao dịch gốc", self.manager)
+
+        inv.refresh_from_db()
+        self.assertEqual(inv.status, Invoice.Status.PAID)
+        self.assertEqual(inv.payments.count(), 0)
+
+    def test_14_invoice_item_preserves_examination_service_snapshot_price(self):
+        exam_service = self.exam.services.first()
+        exam_service.unit_price = Decimal("120000")
+        exam_service.save()
+
+        self.service1.price = Decimal("250000")
+        self.service1.save()
+
+        self.exam.status = "COMPLETED"
+        self.exam.save()
+        inv = create_invoice(self.exam, self.cashier)
+        item = inv.items.first()
+        self.assertEqual(item.unit_price, Decimal("120000"))
+        self.assertEqual(item.amount, Decimal("120000"))
+
+    def test_15_invoice_create_view_uses_examination_service_line_total(self):
+        self.exam.status = "COMPLETED"
+        self.exam.save()
+        self.client.force_login(self.cashier)
+        response = self.client.get(reverse("billing:invoice_create", args=[self.exam.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "100000 VNĐ")
+        self.assertEqual(response.context["estimated_total"], Decimal("100000"))

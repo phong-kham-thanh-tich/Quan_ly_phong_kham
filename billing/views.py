@@ -114,7 +114,7 @@ def invoice_create(request, examination_id):
         form = InvoiceCreateForm()
 
     exam_services = exam.services.select_related("service")
-    estimated_total = sum((s.subtotal for s in exam_services), Decimal("0"))
+    estimated_total = sum((s.line_total for s in exam_services), Decimal("0"))
 
     return render(request, "billing/invoice_create.html", {
         "exam": exam,

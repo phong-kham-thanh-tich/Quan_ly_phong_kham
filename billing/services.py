@@ -77,6 +77,8 @@ def add_item(invoice, service, quantity, user, tooth_codes=""):
     invoice = _lock(invoice)
     if invoice.status != "UNPAID":
         raise ValidationError("Chỉ thêm dịch vụ được khi hóa đơn đang chờ thanh toán.")
+    if service is None or getattr(service, "status", None) != "ACTIVE":
+        raise ValidationError("Chỉ được thêm dịch vụ đang hoạt động (ACTIVE).")
     if int(quantity) <= 0:
         raise ValidationError("Số lượng dịch vụ phải lớn hơn 0.")
     if service.price is None or Decimal(str(service.price)) < 0:
@@ -151,17 +153,18 @@ def cancel_or_refund(invoice, reason, user, reissue=False):
 
     if invoice.status == Invoice.Status.PAID:
         old_payment = invoice.payments.filter(type=Payment.Type.PAYMENT).first()
-        if old_payment:
-            Payment.objects.create(
-                invoice=invoice,
-                related_payment=old_payment,
-                amount=old_payment.amount,
-                method=old_payment.method,
-                type=Payment.Type.REFUND,
-                received_by=user,
-                paid_at=timezone.now(),
-                note=reason,
-            )
+        if not old_payment:
+            raise ValidationError("Hóa đơn đã thanh toán nhưng không có giao dịch thu tiền gốc, không thể hoàn tiền.")
+        Payment.objects.create(
+            invoice=invoice,
+            related_payment=old_payment,
+            amount=old_payment.amount,
+            method=old_payment.method,
+            type=Payment.Type.REFUND,
+            received_by=user,
+            paid_at=timezone.now(),
+            note=reason,
+        )
         invoice.status = Invoice.Status.REFUNDED
     elif invoice.status == Invoice.Status.UNPAID:
         invoice.status = Invoice.Status.CANCELLED

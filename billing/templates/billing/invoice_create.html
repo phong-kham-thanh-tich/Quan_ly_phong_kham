@@ -35,7 +35,7 @@
       <td>{{ s.tooth_position|default:"—" }}</td>
       <td>{{ s.unit_price|floatformat:0 }} VNĐ</td>
       <td>{{ s.quantity }}</td>
-      <td>{{ s.subtotal|floatformat:0 }} VNĐ</td>
+      <td>{{ s.line_total|floatformat:0 }} VNĐ</td>
     </tr>
     {% endfor %}
   </tbody>
