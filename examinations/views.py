@@ -25,15 +25,12 @@ def _require_clinical_staff_view(user):
     if user is None or not getattr(user, "is_authenticated", False):
         raise PermissionDenied("Bạn cần đăng nhập để truy cập chức năng này.")
 
-    if getattr(user, "is_superuser", False) or getattr(user, "is_staff", False):
-        return getattr(user, "employee", None)
-
     employee = getattr(user, "employee", None)
     if employee is None and getattr(user, "employee_id", None):
         employee = Employee.objects.filter(pk=user.employee_id).first()
 
     if employee is None:
-        raise PermissionDenied("Tài khoản bệnh nhân hoặc chưa liên kết nhân viên không có quyền xem dữ liệu khám.")
+        raise PermissionDenied("Tài khoản chưa liên kết hồ sơ nhân viên nên không có quyền xem dữ liệu khám.")
 
     if employee.status != Employee.Status.WORKING:
         raise PermissionDenied("Nhân viên hiện không ở trạng thái đang làm việc.")
@@ -75,16 +72,13 @@ def queue_view(request):
     )
 
     can_checkin = bool(
-        getattr(request.user, "is_superuser", False)
-        or (
-            employee
-            and employee.job_title
-            in {
-                Employee.JobTitle.RECEPTIONIST,
-                Employee.JobTitle.MANAGER,
-                Employee.JobTitle.ADMIN,
-            }
-        )
+        employee
+        and employee.job_title
+        in {
+            Employee.JobTitle.RECEPTIONIST,
+            Employee.JobTitle.MANAGER,
+            Employee.JobTitle.ADMIN,
+        }
     )
 
     return render(

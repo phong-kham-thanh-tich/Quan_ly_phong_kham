@@ -475,3 +475,33 @@ class ExaminationViewAndRoutingTests(TestCase):
         self.appointment.refresh_from_db()
         self.assertEqual(exam.status, Examination.Status.COMPLETED)
         self.assertEqual(self.appointment.status, Appointment.Status.COMPLETED)
+
+    def test_admin_with_temporary_leave_employee_is_blocked_403(self):
+        admin_emp = Employee.objects.create(
+            code="NV_VIEW_ADMIN_LEAVE",
+            full_name="Admin Nghỉ Tạm Thời",
+            dob=date(1988, 3, 15),
+            gender=Employee.Gender.MALE,
+            phone="0984444444",
+            email="admin_leave@thanhtich.vn",
+            address="Đà Nẵng",
+            hire_date=date(2022, 1, 1),
+            job_title=Employee.JobTitle.ADMIN,
+            status=Employee.Status.TEMPORARY_LEAVE,
+        )
+        admin_user = User.objects.create_user(
+            login_id="0984444444",
+            password="Password123!",
+            role=User.Role.ADMIN,
+            employee=admin_emp,
+            is_staff=True,
+            is_superuser=True,
+        )
+        exam = checkin_appointment(self.appointment.id, user=self.receptionist_user)
+        self.client.force_login(admin_user)
+
+        res_queue = self.client.get(reverse("examinations:queue"))
+        self.assertEqual(res_queue.status_code, 403)
+
+        res_detail = self.client.get(reverse("examinations:detail", args=[exam.pk]))
+        self.assertEqual(res_detail.status_code, 403)
