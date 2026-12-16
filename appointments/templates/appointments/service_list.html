@@ -1,0 +1,85 @@
+{% extends "public_base.html" %}
+{% load static %}
+
+{% block title %}Dịch vụ nha khoa · Nha khoa Thành Tích{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'appointments/css/appointments.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="appointments-services" aria-labelledby="appointments-services-title">
+    <div class="appointments-container">
+        <header class="appointments-services-intro">
+            <span class="appointments-eyebrow">CHĂM SÓC NỤ CƯỜI</span>
+            <h1 id="appointments-services-title">Dịch vụ nha khoa</h1>
+            <p>Chọn dịch vụ phù hợp và chủ động sắp xếp thời gian thăm khám cùng đội ngũ Thành Tích.</p>
+        </header>
+
+        {% if services %}
+            <div class="appointments-services-grid" aria-label="Danh sách dịch vụ">
+                {% for service in services %}
+                    <article class="appointments-service-card">
+                        <div class="appointments-service-card-top">
+                            <span class="appointments-service-mark" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" focusable="false">
+                                    <path d="M12 3.5c-3.5 0-6 2.2-6 5.7 0 2.6 1.1 4.1 1.4 6.7.2 1.7.5 4.1 1.9 4.1 1.3 0 1-3 1.8-3s.7 3 1.9 3 1.1-3 1.9-3 0 3 1.8 3c1.4 0 1.7-2.4 1.9-4.1.3-2.6 1.4-4.1 1.4-6.7 0-3.5-2.7-5.7-6.1-5.7Z"/>
+                                </svg>
+                            </span>
+                            <span class="appointments-service-code">{{ service.code }}</span>
+                        </div>
+
+                        <h2 class="appointments-service-name">{{ service.name }}</h2>
+                        {% if service.description %}
+                            <p class="appointments-service-description">{{ service.description }}</p>
+                        {% else %}
+                            <p class="appointments-service-description appointments-service-description--muted">Dịch vụ chăm sóc và điều trị nha khoa tại phòng khám.</p>
+                        {% endif %}
+
+                        <dl class="appointments-service-details">
+                            <div class="appointments-service-detail">
+                                <dt>Thời lượng dự kiến</dt>
+                                <dd>{{ service.duration_minutes }} phút</dd>
+                            </div>
+                            <div class="appointments-service-detail appointments-service-detail--price">
+                                <dt>Chi phí</dt>
+                                <dd>{{ service.price|floatformat:0 }}&nbsp;₫</dd>
+                            </div>
+                        </dl>
+
+                        {% if can_book %}
+                            <a class="appointments-book-button" href="{% url 'appointments:create' %}?service_id={{ service.pk }}">
+                                Đặt lịch dịch vụ này
+                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path d="M4 12h15M13 6l6 6-6 6"/>
+                                </svg>
+                            </a>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="appointments-services-empty" role="status">
+                <span class="appointments-empty-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false">
+                        <rect x="4" y="5" width="16" height="15" rx="3"/>
+                        <path d="M8 3v4M16 3v4M4 10h16M9 14h2M14 14h2"/>
+                    </svg>
+                </span>
+                <h2>Danh mục dịch vụ đang được cập nhật</h2>
+                <p>Hiện chưa có dịch vụ nào được mở đặt lịch. Vui lòng quay lại sau hoặc liên hệ phòng khám để được hỗ trợ.</p>
+            </div>
+        {% endif %}
+
+        {% if not can_book %}
+            <aside class="appointments-login-prompt" aria-label="Thông tin đặt lịch">
+                <span class="appointments-prompt-dot" aria-hidden="true"></span>
+                <p>Bạn có thể xem các dịch vụ. Để đặt lịch trực tuyến, vui lòng đăng nhập bằng tài khoản được phép.</p>
+                <a href="{% url 'accounts:login' %}">Đăng nhập</a>
+            </aside>
+        {% endif %}
+
+        <p class="appointments-services-note">Thời lượng và chi phí hiển thị là thông tin tham khảo theo danh mục dịch vụ hiện tại.</p>
+    </div>
+</section>
+{% endblock %}

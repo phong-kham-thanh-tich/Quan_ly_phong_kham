@@ -1,0 +1,418 @@
+{% extends "public_base.html" %}
+{% load static %}
+
+{% block title %}Đặt lịch hẹn · Nha khoa Thành Tích{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'appointments/css/appointments.css' %}">
+    <style>
+        .appointments-booking {
+            --booking-ink: #123332;
+            --booking-teal: #166a67;
+            --booking-teal-soft: #dcecea;
+            --booking-gold: #c8a24e;
+            --booking-cream: #faf7f1;
+            --booking-muted: #5f6e6d;
+            --booking-line: #e9e1d3;
+            padding: 138px 0 88px;
+            color: var(--booking-ink);
+            background:
+                radial-gradient(circle at 95% 0, rgba(220, 236, 234, .8), transparent 25rem),
+                var(--booking-cream);
+            font-family: "Be Vietnam Pro", sans-serif;
+            line-height: 1.65;
+        }
+
+        .appointments-booking,
+        .appointments-booking * {
+            box-sizing: border-box;
+        }
+
+        .appointments-booking-panel {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: clamp(20px, 4vw, 38px);
+            border: 1px solid var(--booking-line);
+            border-radius: 22px;
+            background: rgba(255, 255, 255, .96);
+            box-shadow: 0 14px 36px rgba(11, 38, 37, .08);
+        }
+
+        .appointments-booking-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .appointments-booking-field {
+            min-width: 0;
+        }
+
+        .appointments-booking-field--wide,
+        .appointments-booking-field--search,
+        .appointments-booking-field--note {
+            grid-column: 1 / -1;
+        }
+
+        .appointments-booking-field label {
+            display: block;
+            margin-bottom: 7px;
+            color: var(--booking-ink);
+            font-size: .88rem;
+            font-weight: 700;
+        }
+
+        .appointments-booking-field input,
+        .appointments-booking-field select,
+        .appointments-booking-field textarea {
+            display: block;
+            width: 100%;
+            min-height: 48px;
+            padding: 11px 13px;
+            border: 1px solid #cfd9d4;
+            border-radius: 11px;
+            color: var(--booking-ink);
+            background: #fff;
+            font: inherit;
+            font-size: .9rem;
+        }
+
+        .appointments-booking-field textarea {
+            min-height: 112px;
+            resize: vertical;
+        }
+
+        .appointments-booking-field input:focus,
+        .appointments-booking-field select:focus,
+        .appointments-booking-field textarea:focus {
+            border-color: var(--booking-teal);
+            outline: 3px solid rgba(22, 106, 103, .14);
+        }
+
+        .appointments-booking-help {
+            display: block;
+            margin-top: 6px;
+            color: var(--booking-muted);
+            font-size: .77rem;
+        }
+
+        .appointments-booking-errors {
+            margin: 7px 0 0;
+            padding-left: 20px;
+            color: #a42a2a;
+            font-size: .8rem;
+        }
+
+        .appointments-booking-field--invalid input,
+        .appointments-booking-field--invalid select,
+        .appointments-booking-field--invalid textarea {
+            border-color: #b83b3b;
+        }
+
+        .appointments-booking-message,
+        .appointments-booking-nonfield-errors {
+            margin: 0 0 20px;
+            padding: 13px 16px;
+            border: 1px solid #d5e6e2;
+            border-radius: 12px;
+            color: #254c48;
+            background: #f4faf8;
+            font-size: .88rem;
+        }
+
+        .appointments-booking-message--error,
+        .appointments-booking-nonfield-errors {
+            border-color: #f0caca;
+            color: #8d2929;
+            background: #fff6f5;
+        }
+
+        .appointments-booking-message--warning {
+            border-color: #ead9ae;
+            color: #765a1e;
+            background: #fffaf0;
+        }
+
+        .appointments-booking-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            margin-top: 28px;
+        }
+
+        .appointments-booking-choice-action {
+            margin-top: 10px;
+        }
+
+        .appointments-booking-choice-button {
+            min-height: 40px;
+            padding: 8px 14px;
+            border: 1px solid #cbd9d5;
+            border-radius: 999px;
+            color: var(--booking-teal);
+            background: #f7fbfa;
+            font: inherit;
+            font-size: .78rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .appointments-booking-submit,
+        .appointments-booking-back {
+            display: inline-flex;
+            min-height: 48px;
+            align-items: center;
+            justify-content: center;
+            padding: 11px 20px;
+            border-radius: 999px;
+            font: inherit;
+            font-size: .86rem;
+            font-weight: 700;
+            text-align: center;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .appointments-booking-submit {
+            border: 2px solid transparent;
+            color: #2a2113;
+            background: linear-gradient(135deg, #dec27f, var(--booking-gold));
+            box-shadow: 0 8px 18px rgba(200, 162, 78, .2);
+        }
+
+        .appointments-booking-back {
+            border: 1px solid #cbd9d5;
+            color: var(--booking-teal);
+            background: #fff;
+        }
+
+        .appointments-booking-submit:hover,
+        .appointments-booking-back:hover {
+            transform: translateY(-1px);
+        }
+
+        .appointments-booking-submit:focus-visible,
+        .appointments-booking-back:focus-visible {
+            outline: 3px solid var(--booking-teal);
+            outline-offset: 3px;
+        }
+
+        @media (max-width: 600px) {
+            .appointments-booking {
+                padding: 112px 0 62px;
+            }
+
+            .appointments-booking .appointments-container {
+                width: min(92%, 520px);
+            }
+
+            .appointments-booking .appointments-services-intro {
+                margin-bottom: 25px;
+                text-align: left;
+            }
+
+            .appointments-booking .appointments-services-intro p {
+                margin-inline: 0;
+                font-size: .88rem;
+            }
+
+            .appointments-booking-panel {
+                padding: 20px 16px;
+                border-radius: 18px;
+            }
+
+            .appointments-booking-grid {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+
+            .appointments-booking-field--wide,
+            .appointments-booking-field--search,
+            .appointments-booking-field--note {
+                grid-column: auto;
+            }
+
+            .appointments-booking-actions {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .appointments-booking-submit,
+            .appointments-booking-back {
+                width: 100%;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<section class="appointments-services appointments-booking" aria-labelledby="appointments-booking-title">
+    <div class="appointments-container">
+        <header class="appointments-services-intro">
+            <span class="appointments-eyebrow">CHĂM SÓC NỤ CƯỜI</span>
+            <h1 id="appointments-booking-title">Gửi yêu cầu đặt lịch</h1>
+            <p>Chọn hồ sơ, dịch vụ và khung giờ phù hợp. Lịch hẹn sẽ được gửi đến phòng khám để xác nhận.</p>
+        </header>
+
+        {% if messages %}
+            <div class="appointments-booking-messages" aria-live="polite">
+                {% for message in messages %}
+                    <div class="appointments-booking-message{% if 'error' in message.tags %} appointments-booking-message--error{% elif 'warning' in message.tags %} appointments-booking-message--warning{% endif %}" role="status">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="appointments-booking-panel">
+            <form id="appointment-choice-reload" method="get" action="{% url 'appointments:create' %}">
+                <input type="hidden" name="service_id" value="{{ form.service.value|default:'' }}">
+            </form>
+
+            <form id="appointment-booking-form" method="post" action="{% url 'appointments:create' %}" novalidate>
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="appointments-booking-nonfield-errors" role="alert">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="appointments-booking-grid">
+                    {% if form.patient_search %}
+                        <div class="appointments-booking-field appointments-booking-field--search{% if form.patient_search.errors %} appointments-booking-field--invalid{% endif %}">
+                            <label for="{{ form.patient_search.id_for_label }}">{{ form.patient_search.label }}</label>
+                            {{ form.patient_search }}
+                            <small class="appointments-booking-help">Tìm theo mã, họ tên hoặc số điện thoại. Tìm kiếm chỉ tải danh sách hồ sơ để bạn chọn; chưa gửi yêu cầu đặt lịch.</small>
+                            {% if form.patient_search.errors %}
+                                <ul class="appointments-booking-errors" role="alert">
+                                    {% for error in form.patient_search.errors %}<li>{{ error }}</li>{% endfor %}
+                                </ul>
+                            {% endif %}
+                            <div class="appointments-booking-choice-action">
+                                <button class="appointments-booking-choice-button" type="submit" form="appointment-choice-reload" name="load_patients" value="1">Tìm và tải hồ sơ</button>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <div class="appointments-booking-field appointments-booking-field--wide{% if form.patient.errors %} appointments-booking-field--invalid{% endif %}">
+                        <label for="{{ form.patient.id_for_label }}">{{ form.patient.label }}{% if form.patient.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label>
+                        {{ form.patient }}
+                        {% if form.patient.errors %}<ul class="appointments-booking-errors" role="alert">{% for error in form.patient.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+
+                    <div class="appointments-booking-field{% if form.service.errors %} appointments-booking-field--invalid{% endif %}">
+                        <label for="{{ form.service.id_for_label }}">{{ form.service.label }} *</label>
+                        {{ form.service }}
+                        {% if form.service.errors %}<ul class="appointments-booking-errors" role="alert">{% for error in form.service.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+
+                    <div class="appointments-booking-field{% if form.doctor.errors %} appointments-booking-field--invalid{% endif %}">
+                        <label for="{{ form.doctor.id_for_label }}">{{ form.doctor.label }} *</label>
+                        {{ form.doctor }}
+                        {% if form.doctor.errors %}<ul class="appointments-booking-errors" role="alert">{% for error in form.doctor.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+
+                    <div class="appointments-booking-field{% if form.work_date.errors %} appointments-booking-field--invalid{% endif %}">
+                        <label for="{{ form.work_date.id_for_label }}">{{ form.work_date.label }} *</label>
+                        {{ form.work_date }}
+                        {% if form.work_date.errors %}<ul class="appointments-booking-errors" role="alert">{% for error in form.work_date.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+
+                    <div class="appointments-booking-field{% if form.work_schedule.errors %} appointments-booking-field--invalid{% endif %}">
+                        <label for="{{ form.work_schedule.id_for_label }}">{{ form.work_schedule.label }} *</label>
+                        {{ form.work_schedule }}
+                        <small class="appointments-booking-help">Chọn bác sĩ và ngày khám trước, sau đó tải các ca SCHEDULED phù hợp. Tải ca chỉ cập nhật danh sách lựa chọn, không đặt lịch.</small>
+                        <div class="appointments-booking-choice-action">
+                            <button class="appointments-booking-choice-button" type="submit" form="appointment-choice-reload" name="load_schedules" value="1">Tải ca theo bác sĩ và ngày</button>
+                        </div>
+                        {% if form.work_schedule.errors %}<ul class="appointments-booking-errors" role="alert">{% for error in form.work_schedule.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+
+                    <div class="appointments-booking-field{% if form.start_at.errors %} appointments-booking-field--invalid{% endif %}">
+                        <label for="{{ form.start_at.id_for_label }}">{{ form.start_at.label }} *</label>
+                        {{ form.start_at }}
+                        <small class="appointments-booking-help">Ngày lấy từ trường “Ngày khám” phía trên; giờ phải nằm trong ca đã chọn.</small>
+                        {% if form.start_at.errors %}<ul class="appointments-booking-errors" role="alert">{% for error in form.start_at.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+
+                    <div class="appointments-booking-field{% if form.appointment_type.errors %} appointments-booking-field--invalid{% endif %}">
+                        <label for="{{ form.appointment_type.id_for_label }}">{{ form.appointment_type.label }} *</label>
+                        {{ form.appointment_type }}
+                        {% if form.appointment_type.errors %}<ul class="appointments-booking-errors" role="alert">{% for error in form.appointment_type.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+
+                    {% if form.source %}
+                        <div class="appointments-booking-field{% if form.source.errors %} appointments-booking-field--invalid{% endif %}">
+                            <label for="{{ form.source.id_for_label }}">{{ form.source.label }} *</label>
+                            {{ form.source }}
+                            {% if form.source.errors %}<ul class="appointments-booking-errors" role="alert">{% for error in form.source.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                        </div>
+                    {% endif %}
+
+                    <div class="appointments-booking-field appointments-booking-field--wide{% if form.parent_appointment.errors %} appointments-booking-field--invalid{% endif %}" data-parent-appointment-field>
+                        <label for="{{ form.parent_appointment.id_for_label }}">{{ form.parent_appointment.label }}</label>
+                        {{ form.parent_appointment }}
+                        <small class="appointments-booking-help">Chỉ chọn lịch gốc khi loại lịch là tái khám; danh sách giới hạn ở lịch đã hoàn thành của cùng bệnh nhân.</small>
+                        {% if form.parent_appointment.errors %}<ul class="appointments-booking-errors" role="alert">{% for error in form.parent_appointment.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+
+                    <div class="appointments-booking-field appointments-booking-field--note{% if form.booking_note.errors %} appointments-booking-field--invalid{% endif %}">
+                        <label for="{{ form.booking_note.id_for_label }}">{{ form.booking_note.label }}</label>
+                        {{ form.booking_note }}
+                        {% if form.booking_note.errors %}<ul class="appointments-booking-errors" role="alert">{% for error in form.booking_note.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+                </div>
+
+                <div class="appointments-booking-actions">
+                    <button class="appointments-booking-submit" type="submit">Gửi yêu cầu đặt lịch</button>
+                    <a class="appointments-booking-back" href="{% url 'appointments:index' %}">Quay lại danh sách dịch vụ</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+<script>
+    (() => {
+        const reloadForm = document.getElementById("appointment-choice-reload");
+        const bookingForm = document.getElementById("appointment-booking-form");
+        const serviceId = reloadForm?.querySelector("[name='service_id']");
+
+        if (reloadForm && bookingForm) {
+            reloadForm.addEventListener("submit", (event) => {
+                reloadForm.querySelectorAll("[data-choice-state]").forEach((input) => input.remove());
+
+                for (const control of bookingForm.querySelectorAll("input[name], select[name], textarea[name]")) {
+                    if (control.name === "csrfmiddlewaretoken" || control.disabled) continue;
+                    if ((control.type === "checkbox" || control.type === "radio") && !control.checked) continue;
+
+                    const input = document.createElement("input");
+                    input.type = "hidden";
+                    input.name = control.name;
+                    input.value = control.value;
+                    input.dataset.choiceState = "true";
+                    reloadForm.append(input);
+                }
+
+                const service = bookingForm.querySelector("[name='service']");
+                if (serviceId && service) serviceId.value = service.value;
+            });
+        }
+
+        const appointmentType = document.getElementById("id_appointment_type");
+        const parentField = document.querySelector("[data-parent-appointment-field]");
+        const parentSelect = document.getElementById("id_parent_appointment");
+        const updateParentVisibility = () => {
+            if (appointmentType && parentField) {
+                const isFollowUp = appointmentType.value === "follow_up";
+                parentField.hidden = !isFollowUp;
+                if (parentSelect) parentSelect.disabled = !isFollowUp;
+            }
+        };
+
+        appointmentType?.addEventListener("change", updateParentVisibility);
+        updateParentVisibility();
+    })();
+</script>
+{% endblock %}
