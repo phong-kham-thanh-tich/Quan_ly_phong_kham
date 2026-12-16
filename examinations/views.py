@@ -1,144 +1,156 @@
-from django.apps import apps
+from datetime import datetime
 from django.contrib import messages
-from django.core.exceptions import ObjectDoesNotExist, ValidationError
-from django.db.models import F, Sum
-from django.shortcuts import redirect, render
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import services
+from appointments.models import Appointment
+from clinic.models import Service
+from .models import Examination
+from .services import (
+    add_service_to_examination,
+    checkin_appointment,
+    complete_examination,
+    get_daily_queue,
+    remove_service_from_examination,
+    start_examination,
+    update_examination_notes,
+)
 
 
-def examination_queue(request):
-    """EXM-01: Hiển thị màn hình hàng đợi bệnh nhân & danh sách lịch hẹn chờ check-in."""
-    context = services.get_daily_queue_data()
-    return render(request, "examinations/queue.html", context)
+@login_required
+def queue_view(request):
+    date_str = request.GET.get("date")
+    if date_str:
+        try:
+            selected_date = datetime.strptime(date_str, "%Y-%m-%d").date()
+        except ValueError:
+            selected_date = timezone.localdate()
+    else:
+        selected_date = timezone.localdate()
+
+    examinations = get_daily_queue(selected_date)
+    confirmed_appointments = (
+        Appointment.objects.select_related("patient", "doctor")
+        .filter(
+            start_at__date=selected_date,
+            status=Appointment.Status.CONFIRMED,
+            examination__isnull=True,
+        )
+        .order_by("start_at")
+    )
+
+    return render(
+        request,
+        "examinations/queue.html",
+        {
+            "selected_date": selected_date,
+            "examinations": examinations,
+            "confirmed_appointments": confirmed_appointments,
+        },
+    )
 
 
+@login_required
 @require_POST
-def checkin_appointment(request, appointment_id):
-    """EXM-01: Thực hiện check-in từ Appointment hợp lệ và cấp số thứ tự trong ngày."""
+def checkin_view(request, appointment_id):
     try:
-        examination = services.checkin_appointment(appointment_id)
+        exam = checkin_appointment(appointment_id, user=request.user)
         messages.success(
             request,
-            f"Check-in thành công! Số thứ tự hàng đợi: #{examination.queue_number}.",
+            f"Check-in thành công! Số thứ tự của bệnh nhân là {exam.queue_number}.",
         )
-        return redirect("examinations:detail", pk=examination.pk)
-    except ObjectDoesNotExist:
-        messages.error(request, "Không tìm thấy lịch hẹn yêu cầu.")
-    except ValidationError as exc:
-        messages.error(request, exc.message)
+    except (ValidationError, PermissionDenied, ObjectDoesNotExist) as exc:
+        msg = exc.messages[0] if isinstance(exc, ValidationError) and hasattr(exc, "messages") else str(exc)
+        messages.error(request, msg)
     return redirect("examinations:queue")
 
 
-def examination_detail(request, pk):
-    """EXM-02 & EXM-04: Bác sĩ bắt đầu khám, xem và cập nhật hồ sơ khám lâm sàng."""
-    Examination = apps.get_model("examinations", "Examination")
-    Service = apps.get_model("clinic", "Service")
-
+@login_required
+@require_POST
+def start_examination_view(request, pk):
     try:
-        examination = (
-            Examination.objects.select_related(
-                "appointment",
-                "appointment__patient",
-                "appointment__doctor",
-            )
-            .prefetch_related("services", "services__service")
-            .get(pk=pk)
-        )
-    except ObjectDoesNotExist:
-        messages.error(request, "Không tìm thấy phiếu khám.")
-        return redirect("examinations:queue")
+        start_examination(pk, user=request.user)
+        messages.success(request, "Đã bắt đầu phiên khám.")
+    except (ValidationError, PermissionDenied, ObjectDoesNotExist) as exc:
+        msg = exc.messages[0] if isinstance(exc, ValidationError) and hasattr(exc, "messages") else str(exc)
+        messages.error(request, msg)
+    return redirect("examinations:detail", pk=pk)
 
-    if request.method == "POST":
-        action = request.POST.get("action", "save")
-        try:
-            if action == "start":
-                services.start_examination(examination.pk)
-                messages.success(request, "Đã bắt đầu lượt khám.")
-            else:
-                clinical_data = {
-                    "chief_complaint": request.POST.get("chief_complaint", ""),
-                    "clinical_findings": request.POST.get("clinical_findings", ""),
-                    "diagnosis": request.POST.get("diagnosis", ""),
-                    "treatment_plan": request.POST.get("treatment_plan", ""),
-                    "notes": request.POST.get("notes", ""),
-                }
-                services.update_examination_clinical_record(examination.pk, clinical_data)
-                messages.success(request, "Đã lưu thông tin hồ sơ khám.")
-        except ValidationError as exc:
-            messages.error(request, exc.message)
-        return redirect("examinations:detail", pk=examination.pk)
 
-    available_services = Service.objects.filter(status="ACTIVE").order_by("code", "name")
-
-    total_amount = (
-        examination.services.aggregate(total=Sum(F("quantity") * F("unit_price")))["total"]
-        or 0
+@login_required
+def examination_detail(request, pk):
+    examination = get_object_or_404(
+        Examination.objects.select_related(
+            "appointment",
+            "appointment__patient",
+            "appointment__doctor",
+        ).prefetch_related("services", "services__service"),
+        pk=pk,
     )
 
-    context = {
-        "examination": examination,
-        "examination_services": examination.services.all(),
-        "available_services": available_services,
-        "total_amount": total_amount,
-        "is_locked": examination.status in ("COMPLETED", "CANCELLED"),
-    }
-    return render(request, "examinations/detail.html", context)
+    if request.method == "POST":
+        action = request.POST.get("action")
+        try:
+            if action == "save_notes":
+                update_examination_notes(
+                    pk,
+                    symptoms=request.POST.get("symptoms", ""),
+                    diagnosis=request.POST.get("diagnosis", ""),
+                    clinical_notes=request.POST.get("clinical_notes", ""),
+                    user=request.user,
+                )
+                messages.success(request, "Đã lưu thông tin lâm sàng.")
+            elif action == "add_service":
+                add_service_to_examination(
+                    pk,
+                    service_id=request.POST.get("service_id"),
+                    quantity=int(request.POST.get("quantity") or 1),
+                    tooth_position=request.POST.get("tooth_position", ""),
+                    notes=request.POST.get("notes", ""),
+                    user=request.user,
+                )
+                messages.success(request, "Đã thêm dịch vụ vào phiếu khám.")
+        except (ValidationError, PermissionDenied, ObjectDoesNotExist, ValueError) as exc:
+            msg = exc.messages[0] if isinstance(exc, ValidationError) and hasattr(exc, "messages") else str(exc)
+            messages.error(request, msg)
+        return redirect("examinations:detail", pk=pk)
+
+    available_services = Service.objects.filter(
+        status=Service.Status.ACTIVE
+    ).order_by("code", "name")
+
+    return render(
+        request,
+        "examinations/detail.html",
+        {
+            "examination": examination,
+            "available_services": available_services,
+        },
+    )
 
 
+@login_required
 @require_POST
-def add_examination_service(request, pk):
-    """EXM-03: Thêm dịch vụ thực hiện khi lượt khám chưa hoàn tất."""
-    service_id = request.POST.get("service_id")
-    quantity = request.POST.get("quantity", 1)
-    tooth_position = request.POST.get("tooth_position", "")
-    notes = request.POST.get("notes", "")
-
+def remove_service_view(request, pk, item_id):
     try:
-        services.add_service_to_examination(
-            examination_id=pk,
-            service_id=service_id,
-            quantity=quantity,
-            tooth_position=tooth_position,
-            notes=notes,
-        )
-        messages.success(request, "Đã thêm dịch vụ điều trị vào phiếu khám.")
-    except ObjectDoesNotExist:
-        messages.error(request, "Phiếu khám hoặc dịch vụ không tồn tại.")
-    except (ValidationError, ValueError) as exc:
-        msg = exc.message if isinstance(exc, ValidationError) else "Dữ liệu dịch vụ không hợp lệ."
-        messages.error(request, msg)
-
-    return redirect("examinations:detail", pk=pk)
-
-
-@require_POST
-def remove_examination_service(request, pk, item_id):
-    """EXM-03: Xóa dịch vụ thực hiện khi lượt khám chưa hoàn tất."""
-    try:
-        services.remove_service_from_examination(examination_id=pk, item_id=item_id)
+        remove_service_from_examination(pk, item_id, user=request.user)
         messages.success(request, "Đã xóa dịch vụ khỏi phiếu khám.")
-    except ObjectDoesNotExist:
-        messages.error(request, "Không tìm thấy dịch vụ cần xóa.")
-    except ValidationError as exc:
-        messages.error(request, exc.message)
-
+    except (ValidationError, PermissionDenied, ObjectDoesNotExist) as exc:
+        msg = exc.messages[0] if isinstance(exc, ValidationError) and hasattr(exc, "messages") else str(exc)
+        messages.error(request, msg)
     return redirect("examinations:detail", pk=pk)
 
 
+@login_required
 @require_POST
-def complete_examination(request, pk):
-    """EXM-06: Hoàn tất lượt khám và đồng bộ trạng thái Appointment cho N4 lập hóa đơn."""
+def complete_examination_view(request, pk):
     try:
-        services.complete_examination(examination_id=pk)
-        messages.success(
-            request,
-            "Đã hoàn tất lượt khám và chuyển dữ liệu sang bộ phận thu ngân lập hóa đơn.",
-        )
-    except ObjectDoesNotExist:
-        messages.error(request, "Không tìm thấy phiếu khám.")
-    except ValidationError as exc:
-        messages.error(request, exc.message)
-
+        complete_examination(pk, user=request.user)
+        messages.success(request, "Đã hoàn thành phiếu khám và đồng bộ lịch hẹn.")
+    except (ValidationError, PermissionDenied, ObjectDoesNotExist) as exc:
+        msg = exc.messages[0] if isinstance(exc, ValidationError) and hasattr(exc, "messages") else str(exc)
+        messages.error(request, msg)
     return redirect("examinations:detail", pk=pk)

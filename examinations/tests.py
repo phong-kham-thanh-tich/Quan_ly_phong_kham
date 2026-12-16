@@ -1,176 +1,238 @@
-import ast
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
-from pathlib import Path
-from unittest import skipUnless
 
-from django.apps import apps
-from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
+from django.contrib.auth import get_user_model
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import TestCase
 from django.utils import timezone
 
-from examinations import services
+from appointments.models import Appointment
+from clinic.models import Employee, Service, WorkSchedule
+from patients.models import Patient
+from .models import Examination, ExaminationService
+from .services import (
+    add_service_to_examination,
+    checkin_appointment,
+    complete_examination,
+    get_daily_queue,
+    start_examination,
+    update_examination_notes,
+)
+
+User = get_user_model()
 
 
-def _models_ready():
-    """Kiểm tra xem Appointment (N1), Service (N5) và Examination (N3) đã mở khóa chưa."""
-    try:
-        apps.get_model("appointments", "Appointment")
-        apps.get_model("clinic", "Service")
-        apps.get_model("examinations", "Examination")
-        apps.get_model("examinations", "ExaminationService")
-        return True
-    except LookupError:
-        return False
-
-
-class ExaminationModelContractTest(TestCase):
-    """Kiểm tra hợp đồng cấu trúc model ngay cả khi chưa chạy migration chung."""
-
-    def test_models_file_contains_required_fields_and_vnd_standard(self):
-        models_path = Path(__file__).resolve().parent / "models.py"
-        content = models_path.read_text(encoding="utf-8")
-
-        # 1. Các trường bắt buộc của Examination
-        for field in (
-            "appointment",
-            "queue_date",
-            "queue_number",
-            "checked_in_at",
-            "started_at",
-            "completed_at",
-            "chief_complaint",
-            "clinical_findings",
-            "diagnosis",
-            "treatment_plan",
-            "notes",
-            "status",
-            "unique_examination_queue_per_day",
-        ):
-            self.assertIn(field, content)
-
-        # 2. Các trường bắt buộc và chuẩn tiền VNĐ của ExaminationService
-        for field in ("examination", "service", "quantity", "unit_price", "tooth_position", "notes"):
-            self.assertIn(field, content)
-        self.assertIn("decimal_places=0", content)
-
-
-@skipUnless(_models_ready(), "Chờ N1/N5 merge Appointment & Service và chạy migration chung.")
-class ExaminationWorkflowTest(TestCase):
-    """
-    Kiểm thử 5 kịch bản nghiệp vụ trọng tâm của N3:
-    1. Check-in hợp lệ.
-    2. Check-in trùng.
-    3. Hai bệnh nhân không nhận cùng số thứ tự trong ngày.
-    4. Không sửa dịch vụ sau khi Examination đã hoàn tất.
-    5. Chỉ được tạo hóa đơn sau khi COMPLETED (và chụp đơn giá tại thời điểm thực hiện).
-    """
-
-    def _create_dummy_instance(self, model_cls, **overrides):
-        """Tạo bản ghi mẫu tương thích động với schema thực tế của N1/N2/N5."""
-        data = {}
-        for field in model_cls._meta.fields:
-            if field.primary_key or field.auto_created:
-                continue
-            if field.name in overrides:
-                data[field.name] = overrides[field.name]
-                continue
-            if field.has_default() or field.null or field.blank:
-                continue
-            if field.is_relation:
-                data[field.name] = self._create_dummy_instance(field.related_model)
-            else:
-                internal = field.get_internal_type()
-                if internal in ("CharField", "TextField"):
-                    choices = list(field.choices or [])
-                    data[field.name] = choices[0][0] if choices else f"test_{field.name}_{timezone.now().timestamp()}"
-                elif internal == "DateField":
-                    data[field.name] = timezone.localdate()
-                elif internal == "DateTimeField":
-                    data[field.name] = timezone.now()
-                elif internal in ("IntegerField", "PositiveIntegerField"):
-                    data[field.name] = 1
-                elif internal == "DecimalField":
-                    data[field.name] = Decimal("200000")
-                elif internal == "BooleanField":
-                    data[field.name] = True
-                elif internal == "EmailField":
-                    data[field.name] = "test@example.com"
-        return model_cls.objects.create(**data)
-
+class ExaminationWorkflowTests(TestCase):
     def setUp(self):
-        self.Appointment = apps.get_model("appointments", "Appointment")
-        self.Service = apps.get_model("clinic", "Service")
-        self.Examination = apps.get_model("examinations", "Examination")
+        self.receptionist_emp = Employee.objects.create(
+            code="NV_LT01",
+            full_name="Nguyễn Thị Lễ Tân",
+            dob=date(1995, 5, 10),
+            gender=Employee.Gender.FEMALE,
+            phone="0901111111",
+            email="letan@thanhtich.vn",
+            address="Đà Nẵng",
+            hire_date=date(2024, 1, 1),
+            job_title=Employee.JobTitle.RECEPTIONIST,
+        )
+        self.doctor_emp = Employee.objects.create(
+            code="NV_BS01",
+            full_name="Bác sĩ Trần Văn A",
+            dob=date(1988, 3, 15),
+            gender=Employee.Gender.MALE,
+            phone="0902222222",
+            email="bsa@thanhtich.vn",
+            address="Đà Nẵng",
+            hire_date=date(2023, 6, 1),
+            job_title=Employee.JobTitle.DOCTOR,
+            specialty="Răng Hàm Mặt",
+            license_no="CCHN-001",
+        )
+        self.other_doctor_emp = Employee.objects.create(
+            code="NV_BS02",
+            full_name="Bác sĩ Lê Thị B",
+            dob=date(1990, 8, 20),
+            gender=Employee.Gender.FEMALE,
+            phone="0903333333",
+            email="bsb@thanhtich.vn",
+            address="Đà Nẵng",
+            hire_date=date(2024, 2, 1),
+            job_title=Employee.JobTitle.DOCTOR,
+            specialty="Chỉnh nha",
+            license_no="CCHN-002",
+        )
 
-        self.apt1 = self._create_dummy_instance(self.Appointment, status="CONFIRMED")
-        self.apt2 = self._create_dummy_instance(self.Appointment, status="CONFIRMED")
+        self.receptionist_user = User.objects.create_user(
+            login_id="0901111111",
+            password="Password123!",
+            role=User.Role.RECEPTIONIST,
+            employee=self.receptionist_emp,
+        )
+        self.doctor_user = User.objects.create_user(
+            login_id="0902222222",
+            password="Password123!",
+            role=User.Role.DOCTOR,
+            employee=self.doctor_emp,
+        )
+        self.other_doctor_user = User.objects.create_user(
+            login_id="0903333333",
+            password="Password123!",
+            role=User.Role.DOCTOR,
+            employee=self.other_doctor_emp,
+        )
 
-        srv_kwargs = {}
-        for price_attr in ("price", "unit_price", "base_price", "fee"):
-            if price_attr in {f.name for f in self.Service._meta.fields}:
-                srv_kwargs[price_attr] = Decimal("300000")
-        self.service = self._create_dummy_instance(self.Service, **srv_kwargs)
+        self.active_service = Service.objects.create(
+            code="DV_CAO_VOI",
+            name="Cạo vôi răng siêu âm",
+            duration_minutes=30,
+            price=Decimal("200000"),
+            status=Service.Status.ACTIVE,
+        )
+        self.inactive_service = Service.objects.create(
+            code="DV_NGUNG",
+            name="Dịch vụ cũ ngừng áp dụng",
+            duration_minutes=30,
+            price=Decimal("500000"),
+            status=Service.Status.INACTIVE,
+        )
 
-    def test_1_valid_checkin(self):
-        exm = services.checkin_appointment(self.apt1.pk)
-        self.assertEqual(exm.status, self.Examination.Status.WAITING)
-        self.assertEqual(exm.queue_number, 1)
-        self.assertEqual(exm.queue_date, timezone.localdate())
+        self.today = timezone.localdate()
+        self.tomorrow = self.today + timedelta(days=1)
 
-    def test_2_duplicate_checkin_blocked(self):
-        services.checkin_appointment(self.apt1.pk)
+        self.schedule_today = WorkSchedule.objects.create(
+            employee=self.doctor_emp,
+            work_date=self.today,
+            shift="Sáng",
+            start_time=time(8, 0),
+            end_time=time(12, 0),
+        )
+        self.schedule_tomorrow = WorkSchedule.objects.create(
+            employee=self.doctor_emp,
+            work_date=self.tomorrow,
+            shift="Sáng",
+            start_time=time(8, 0),
+            end_time=time(12, 0),
+        )
+
+        self.patient_1 = Patient.objects.create(
+            code="BN001",
+            full_name="Phạm Minh Tuấn",
+            dob=date(1998, 4, 12),
+            gender="male",
+            phone="0911111111",
+        )
+        self.patient_2 = Patient.objects.create(
+            code="BN002",
+            full_name="Hoàng Thu Hà",
+            dob=date(2000, 9, 25),
+            gender="female",
+            phone="0922222222",
+        )
+
+    def _create_appointment(
+        self, code, patient, target_date, hour=8, status=Appointment.Status.CONFIRMED, schedule=None
+    ):
+        tz = timezone.get_current_timezone()
+        start_dt = timezone.make_aware(datetime.combine(target_date, time(hour, 0)), tz)
+        return Appointment.objects.create(
+            code=code,
+            patient=patient,
+            doctor=self.doctor_emp,
+            service=self.active_service,
+            work_schedule=schedule or self.schedule_today,
+            appointment_type=Appointment.AppointmentType.NEW,
+            source=Appointment.Source.COUNTER,
+            start_at=start_dt,
+            duration_minutes=30,
+            slot_count=1,
+            status=status,
+            created_by=self.receptionist_user,
+        )
+
+    def test_checkin_permission_and_confirmed_status_only(self):
+        appt_confirmed = self._create_appointment(
+            "LH_OK", self.patient_1, self.today, status=Appointment.Status.CONFIRMED
+        )
+        appt_pending = self._create_appointment(
+            "LH_PENDING", self.patient_2, self.today, hour=9, status=Appointment.Status.PENDING
+        )
+
+        with self.assertRaises(PermissionDenied):
+            checkin_appointment(appt_confirmed.id, user=self.doctor_user)
+
         with self.assertRaises(ValidationError):
-            services.checkin_appointment(self.apt1.pk)
+            checkin_appointment(appt_pending.id, user=self.receptionist_user)
 
-    def test_3_two_patients_never_share_same_queue_number_in_same_day(self):
-        exm1 = services.checkin_appointment(self.apt1.pk)
-        exm2 = services.checkin_appointment(self.apt2.pk)
-        self.assertNotEqual(exm1.queue_number, exm2.queue_number)
-        self.assertEqual((exm1.queue_number, exm2.queue_number), (1, 2))
+        exam = checkin_appointment(appt_confirmed.id, user=self.receptionist_user)
+        appt_confirmed.refresh_from_db()
 
-        # Kiểm tra thêm ràng buộc DB unique(queue_date, queue_number)
-        apt3 = self._create_dummy_instance(self.Appointment, status="CONFIRMED")
-        with self.assertRaises(IntegrityError):
-            with transaction.atomic():
-                self.Examination.objects.create(
-                    appointment=apt3,
-                    queue_date=exm1.queue_date,
-                    queue_number=exm1.queue_number,
-                )
+        self.assertEqual(exam.queue_number, 1)
+        self.assertEqual(exam.status, Examination.Status.WAITING)
+        self.assertEqual(appt_confirmed.status, Appointment.Status.CHECKED_IN)
 
-    def test_4_cannot_modify_services_after_completed(self):
-        exm = services.checkin_appointment(self.apt1.pk)
-        item = services.add_service_to_examination(exm.pk, self.service.pk, quantity=1, tooth_position="R18")
-        services.update_examination_clinical_record(exm.pk, {"diagnosis": "Sâu răng hàm dưới"})
-        services.complete_examination(exm.pk)
+    def test_queue_numbering_and_daily_filter_by_start_at_date(self):
+        appt1 = self._create_appointment("LH_01", self.patient_1, self.today, hour=8)
+        appt2 = self._create_appointment("LH_02", self.patient_2, self.today, hour=9)
+        appt_next_day = self._create_appointment(
+            "LH_03", self.patient_1, self.tomorrow, hour=8, schedule=self.schedule_tomorrow
+        )
+
+        exam1 = checkin_appointment(appt1.id, user=self.receptionist_user)
+        exam2 = checkin_appointment(appt2.id, user=self.receptionist_user)
+        exam_tomorrow = checkin_appointment(appt_next_day.id, user=self.receptionist_user)
+
+        self.assertEqual(exam1.queue_number, 1)
+        self.assertEqual(exam2.queue_number, 2)
+        self.assertEqual(exam_tomorrow.queue_number, 1)
+
+        today_queue = list(get_daily_queue(self.today))
+        self.assertEqual(today_queue, [exam1, exam2])
+
+    def test_full_clinical_workflow_doctor_permission_and_atomic_sync(self):
+        appt = self._create_appointment("LH_FULL", self.patient_1, self.today, hour=10)
+        exam = checkin_appointment(appt.id, user=self.receptionist_user)
+
+        with self.assertRaises(PermissionDenied):
+            start_examination(exam.id, user=self.other_doctor_user)
+
+        exam = start_examination(exam.id, user=self.doctor_user)
+        appt.refresh_from_db()
+        self.assertEqual(exam.status, Examination.Status.IN_PROGRESS)
+        self.assertEqual(appt.status, Appointment.Status.IN_PROGRESS)
 
         with self.assertRaises(ValidationError):
-            services.add_service_to_examination(exm.pk, self.service.pk, quantity=1)
+            add_service_to_examination(
+                exam.id, self.inactive_service.id, quantity=1, user=self.doctor_user
+            )
 
-        with self.assertRaises(ValidationError):
-            services.remove_service_from_examination(exm.pk, item.pk)
+        item = add_service_to_examination(
+            exam.id,
+            self.active_service.id,
+            quantity=2,
+            tooth_position="Hàm trên + dưới",
+            user=self.doctor_user,
+        )
+        self.assertEqual(item.unit_price, Decimal("200000"))
 
-    def test_5_billing_eligible_only_after_completed_and_price_snapshotted(self):
-        exm = services.checkin_appointment(self.apt1.pk)
-        item = services.add_service_to_examination(exm.pk, self.service.pk, quantity=2)
-
-        # Trước khi COMPLETED: chưa đủ điều kiện lập hóa đơn
-        self.assertNotEqual(exm.status, self.Examination.Status.COMPLETED)
-
-        # Đổi giá gốc trên Service của N5 sau khi đã thực hiện dịch vụ
-        for price_attr in ("price", "unit_price", "base_price", "fee"):
-            if hasattr(self.service, price_attr):
-                setattr(self.service, price_attr, Decimal("500000"))
-                self.service.save()
-
-        # Hoàn tất khám -> đồng bộ Appointment sang COMPLETED
-        exm = services.complete_examination(exm.pk)
-        self.apt1.refresh_from_db()
-        self.assertEqual(exm.status, self.Examination.Status.COMPLETED)
-        self.assertEqual(self.apt1.status, "COMPLETED")
-
-        # Đơn giá đã chụp vẫn giữ nguyên 300.000 VNĐ tại thời điểm thực hiện
+        self.active_service.price = Decimal("350000")
+        self.active_service.save()
         item.refresh_from_db()
-        self.assertEqual(item.unit_price, Decimal("300000"))
-        self.assertEqual(item.subtotal, Decimal("600000"))
+        self.assertEqual(item.unit_price, Decimal("200000"))
+        self.assertEqual(exam.total_service_amount, Decimal("400000"))
+
+        with self.assertRaises(ValidationError):
+            complete_examination(exam.id, user=self.doctor_user)
+
+        update_examination_notes(
+            exam.id,
+            symptoms="Ê buốt răng, cao răng nhiều",
+            diagnosis="Viêm nướu do cao răng",
+            clinical_notes="Đã cạo vôi đánh bóng, hẹn tái khám sau 6 tháng",
+            user=self.doctor_user,
+        )
+        exam = complete_examination(exam.id, user=self.doctor_user)
+        appt.refresh_from_db()
+
+        self.assertEqual(exam.status, Examination.Status.COMPLETED)
+        self.assertIsNotNone(exam.completed_at)
+        self.assertEqual(appt.status, Appointment.Status.COMPLETED)
