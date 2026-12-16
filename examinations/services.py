@@ -5,6 +5,11 @@ from django.db.models import Max
 from django.utils import timezone
 
 from appointments.models import Appointment
+from appointments.services import (
+    check_in_appointment as n1_check_in_appointment,
+    complete_appointment as n1_complete_appointment,
+    start_appointment as n1_start_appointment,
+)
 from clinic.models import Employee, Service
 from .models import Examination, ExaminationService
 
@@ -61,8 +66,8 @@ def checkin_appointment(appointment_id, user=None):
     EXM-01 & EXM-02:
     - Kiểm tra quyền lễ tân / quản lý / admin.
     - Khóa Appointment, chỉ chấp nhận trạng thái CONFIRMED (không chấp nhận SCHEDULED/PENDING).
-    - Cấp số thứ tự tăng dần theo ngày khám và tạo Examination.
-    - Đồng bộ nguyên tử Appointment.status -> CHECKED_IN.
+    - Gọi transition service dùng chung `check_in_appointment()` của N1 để chuyển sang CHECKED_IN.
+    - Cấp số thứ tự tăng dần theo ngày khám và tạo Examination (WAITING) trong cùng transaction.
     """
     _require_checkin_permission(user)
 
@@ -79,6 +84,8 @@ def checkin_appointment(appointment_id, user=None):
 
     if Examination.objects.filter(appointment=appointment).exists():
         raise ValidationError("Lịch hẹn này đã được check-in trước đó.")
+
+    appointment = n1_check_in_appointment(appointment, actor=user)
 
     queue_day = (
         timezone.localdate(appointment.start_at)
@@ -101,8 +108,6 @@ def checkin_appointment(appointment_id, user=None):
                     queue_number=last_number + 1,
                     status=Examination.Status.WAITING,
                 )
-                appointment.status = Appointment.Status.CHECKED_IN
-                appointment.save(update_fields=["status"])
                 return examination
         except IntegrityError:
             continue
@@ -128,7 +133,10 @@ def get_daily_queue(target_date=None):
 
 @transaction.atomic
 def start_examination(examination_id, user=None):
-    """EXM-04: Bác sĩ được phân công bắt đầu khám và đồng bộ Appointment -> IN_PROGRESS."""
+    """
+    EXM-04: Bác sĩ được phân công bắt đầu khám (WAITING -> IN_PROGRESS)
+    và gọi `start_appointment()` của N1 trong cùng transaction.
+    """
     examination = (
         Examination.objects.select_for_update()
         .select_related("appointment", "appointment__doctor")
@@ -143,9 +151,7 @@ def start_examination(examination_id, user=None):
     examination.started_at = timezone.now()
     examination.save(update_fields=["status", "started_at", "updated_at"])
 
-    appointment = Appointment.objects.select_for_update().get(pk=examination.appointment_id)
-    appointment.status = Appointment.Status.IN_PROGRESS
-    appointment.save(update_fields=["status"])
+    n1_start_appointment(examination.appointment, actor=user)
     return examination
 
 
@@ -222,7 +228,7 @@ def remove_service_from_examination(examination_id, item_id, user=None):
 def complete_examination(examination_id, user=None):
     """
     EXM-06: Bác sĩ được phân công hoàn thành phiếu khám (IN_PROGRESS -> COMPLETED)
-    và đồng bộ nguyên tử Appointment.status -> COMPLETED.
+    và gọi `complete_appointment()` của N1 trong cùng transaction để giải phóng AppointmentSlot.
     """
     examination = (
         Examination.objects.select_for_update()
@@ -241,7 +247,5 @@ def complete_examination(examination_id, user=None):
     examination.completed_at = timezone.now()
     examination.save(update_fields=["status", "completed_at", "updated_at"])
 
-    appointment = Appointment.objects.select_for_update().get(pk=examination.appointment_id)
-    appointment.status = Appointment.Status.COMPLETED
-    appointment.save(update_fields=["status"])
+    n1_complete_appointment(examination.appointment, actor=user)
     return examination

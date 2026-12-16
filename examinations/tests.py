@@ -1,15 +1,16 @@
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import TestCase
 from django.utils import timezone
 
-from appointments.models import Appointment
+from appointments.models import Appointment, AppointmentSlot
 from clinic.models import Employee, Service, WorkSchedule
 from patients.models import Patient
-from .models import Examination, ExaminationService
+from .models import Examination
 from .services import (
     add_service_to_examination,
     checkin_appointment,
@@ -84,7 +85,7 @@ class ExaminationWorkflowTests(TestCase):
         self.active_service = Service.objects.create(
             code="DV_CAO_VOI",
             name="Cạo vôi răng siêu âm",
-            duration_minutes=30,
+            duration_minutes=60,
             price=Decimal("200000"),
             status=Service.Status.ACTIVE,
         )
@@ -129,12 +130,19 @@ class ExaminationWorkflowTests(TestCase):
             phone="0922222222",
         )
 
-    def _create_appointment(
-        self, code, patient, target_date, hour=8, status=Appointment.Status.CONFIRMED, schedule=None
+    def _create_appointment_with_slots(
+        self,
+        code,
+        patient,
+        target_date,
+        hour=8,
+        slot_count=2,
+        status=Appointment.Status.CONFIRMED,
+        schedule=None,
     ):
         tz = timezone.get_current_timezone()
         start_dt = timezone.make_aware(datetime.combine(target_date, time(hour, 0)), tz)
-        return Appointment.objects.create(
+        appt = Appointment.objects.create(
             code=code,
             patient=patient,
             doctor=self.doctor_emp,
@@ -143,17 +151,24 @@ class ExaminationWorkflowTests(TestCase):
             appointment_type=Appointment.AppointmentType.NEW,
             source=Appointment.Source.COUNTER,
             start_at=start_dt,
-            duration_minutes=30,
-            slot_count=1,
+            duration_minutes=30 * slot_count,
+            slot_count=slot_count,
             status=status,
             created_by=self.receptionist_user,
         )
+        for idx in range(slot_count):
+            AppointmentSlot.objects.create(
+                appointment=appt,
+                doctor=self.doctor_emp,
+                slot_start=start_dt + timedelta(minutes=30 * idx),
+            )
+        return appt
 
-    def test_checkin_permission_and_confirmed_status_only(self):
-        appt_confirmed = self._create_appointment(
+    def test_checkin_creates_examination_and_transitions_appointment(self):
+        appt_confirmed = self._create_appointment_with_slots(
             "LH_OK", self.patient_1, self.today, status=Appointment.Status.CONFIRMED
         )
-        appt_pending = self._create_appointment(
+        appt_pending = self._create_appointment_with_slots(
             "LH_PENDING", self.patient_2, self.today, hour=9, status=Appointment.Status.PENDING
         )
 
@@ -169,11 +184,12 @@ class ExaminationWorkflowTests(TestCase):
         self.assertEqual(exam.queue_number, 1)
         self.assertEqual(exam.status, Examination.Status.WAITING)
         self.assertEqual(appt_confirmed.status, Appointment.Status.CHECKED_IN)
+        self.assertEqual(AppointmentSlot.objects.filter(appointment=appt_confirmed).count(), 2)
 
     def test_queue_numbering_and_daily_filter_by_start_at_date(self):
-        appt1 = self._create_appointment("LH_01", self.patient_1, self.today, hour=8)
-        appt2 = self._create_appointment("LH_02", self.patient_2, self.today, hour=9)
-        appt_next_day = self._create_appointment(
+        appt1 = self._create_appointment_with_slots("LH_01", self.patient_1, self.today, hour=8)
+        appt2 = self._create_appointment_with_slots("LH_02", self.patient_2, self.today, hour=9)
+        appt_next_day = self._create_appointment_with_slots(
             "LH_03", self.patient_1, self.tomorrow, hour=8, schedule=self.schedule_tomorrow
         )
 
@@ -188,18 +204,25 @@ class ExaminationWorkflowTests(TestCase):
         today_queue = list(get_daily_queue(self.today))
         self.assertEqual(today_queue, [exam1, exam2])
 
-    def test_full_clinical_workflow_doctor_permission_and_atomic_sync(self):
-        appt = self._create_appointment("LH_FULL", self.patient_1, self.today, hour=10)
+    def test_full_workflow_syncs_states_and_releases_appointment_slots(self):
+        appt = self._create_appointment_with_slots(
+            "LH_FULL", self.patient_1, self.today, hour=10, slot_count=2
+        )
+        self.assertEqual(AppointmentSlot.objects.filter(appointment=appt).count(), 2)
+
         exam = checkin_appointment(appt.id, user=self.receptionist_user)
 
         with self.assertRaises(PermissionDenied):
             start_examination(exam.id, user=self.other_doctor_user)
 
+        # Bắt đầu khám đồng bộ cả hai trạng thái sang IN_PROGRESS
         exam = start_examination(exam.id, user=self.doctor_user)
         appt.refresh_from_db()
         self.assertEqual(exam.status, Examination.Status.IN_PROGRESS)
         self.assertEqual(appt.status, Appointment.Status.IN_PROGRESS)
+        self.assertEqual(AppointmentSlot.objects.filter(appointment=appt).count(), 2)
 
+        # Chỉ nhận dịch vụ ACTIVE và lưu snapshot đơn giá
         with self.assertRaises(ValidationError):
             add_service_to_examination(
                 exam.id, self.inactive_service.id, quantity=1, user=self.doctor_user
@@ -220,9 +243,7 @@ class ExaminationWorkflowTests(TestCase):
         self.assertEqual(item.unit_price, Decimal("200000"))
         self.assertEqual(exam.total_service_amount, Decimal("400000"))
 
-        with self.assertRaises(ValidationError):
-            complete_examination(exam.id, user=self.doctor_user)
-
+        # Hoàn thành khám đồng bộ COMPLETED và giải phóng toàn bộ AppointmentSlot
         update_examination_notes(
             exam.id,
             symptoms="Ê buốt răng, cao răng nhiều",
@@ -236,3 +257,62 @@ class ExaminationWorkflowTests(TestCase):
         self.assertEqual(exam.status, Examination.Status.COMPLETED)
         self.assertIsNotNone(exam.completed_at)
         self.assertEqual(appt.status, Appointment.Status.COMPLETED)
+        self.assertEqual(AppointmentSlot.objects.filter(appointment=appt).count(), 0)
+
+    def test_atomic_rollback_when_transition_fails(self):
+        appt = self._create_appointment_with_slots(
+            "LH_ROLLBACK", self.patient_1, self.today, hour=11, slot_count=2
+        )
+
+        # 1. Lỗi khi tạo Examination trong check-in -> Appointment vẫn giữ nguyên CONFIRMED
+        with patch(
+            "examinations.services.Examination.objects.create",
+            side_effect=RuntimeError("DB error during check-in"),
+        ):
+            with self.assertRaises(RuntimeError):
+                checkin_appointment(appt.id, user=self.receptionist_user)
+
+        appt.refresh_from_db()
+        self.assertEqual(appt.status, Appointment.Status.CONFIRMED)
+        self.assertFalse(Examination.objects.filter(appointment=appt).exists())
+
+        # Check-in hợp lệ để test rollback cho start_examination và complete_examination
+        exam = checkin_appointment(appt.id, user=self.receptionist_user)
+
+        # 2. Lỗi ở start_appointment() của N1 -> Examination không bị chuyển sang IN_PROGRESS
+        with patch(
+            "examinations.services.n1_start_appointment",
+            side_effect=ValidationError("Transition error in N1 start_appointment"),
+        ):
+            with self.assertRaises(ValidationError):
+                start_examination(exam.id, user=self.doctor_user)
+
+        exam.refresh_from_db()
+        appt.refresh_from_db()
+        self.assertEqual(exam.status, Examination.Status.WAITING)
+        self.assertIsNone(exam.started_at)
+        self.assertEqual(appt.status, Appointment.Status.CHECKED_IN)
+
+        # Bắt đầu khám hợp lệ và nhập chẩn đoán
+        start_examination(exam.id, user=self.doctor_user)
+        update_examination_notes(
+            exam.id,
+            symptoms="Đau răng hàm dưới",
+            diagnosis="Sâu răng độ 2",
+            user=self.doctor_user,
+        )
+
+        # 3. Lỗi ở complete_appointment() của N1 -> cả Examination, Appointment và Slot đều rollback
+        with patch(
+            "examinations.services.n1_complete_appointment",
+            side_effect=ValidationError("Transition error in N1 complete_appointment"),
+        ):
+            with self.assertRaises(ValidationError):
+                complete_examination(exam.id, user=self.doctor_user)
+
+        exam.refresh_from_db()
+        appt.refresh_from_db()
+        self.assertEqual(exam.status, Examination.Status.IN_PROGRESS)
+        self.assertIsNone(exam.completed_at)
+        self.assertEqual(appt.status, Appointment.Status.IN_PROGRESS)
+        self.assertEqual(AppointmentSlot.objects.filter(appointment=appt).count(), 2)
