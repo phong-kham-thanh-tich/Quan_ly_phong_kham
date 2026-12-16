@@ -1,0 +1,973 @@
+.receptionist-dashboard {
+    --rd-cream: #FAF7F1;
+    --rd-ink: #123332;
+    --rd-deep: #0B2625;
+    --rd-teal: #166A67;
+    --rd-teal-soft: #DCECEA;
+    --rd-gold: #C8A24E;
+    --rd-gold-soft: #F4EAD6;
+    --rd-white: #FFFFFF;
+    --rd-line: #E9E1D3;
+    --rd-muted: #667673;
+    --rd-shadow: 0 12px 34px rgba(11, 38, 37, .07);
+
+    min-height: 100vh;
+    margin: 0;
+    color: var(--rd-ink);
+    background:
+        radial-gradient(circle at 92% 6%, rgba(220, 236, 234, .52), transparent 25rem),
+        var(--rd-cream);
+    font-family: "Be Vietnam Pro", sans-serif;
+    line-height: 1.6;
+}
+
+.receptionist-dashboard,
+.receptionist-dashboard * {
+    box-sizing: border-box;
+}
+
+.receptionist-dashboard a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.receptionist-dashboard button,
+.receptionist-dashboard input {
+    font: inherit;
+}
+
+.receptionist-dashboard__topbar {
+    position: relative;
+    z-index: 2;
+    border-bottom: 1px solid rgba(233, 225, 211, .9);
+    background: rgba(255, 255, 255, .82);
+    backdrop-filter: blur(14px);
+}
+
+.receptionist-dashboard__topbar-inner {
+    width: min(1260px, calc(100% - 56px));
+    min-height: 84px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 25px;
+}
+
+.receptionist-dashboard__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+    flex: none;
+}
+
+.receptionist-dashboard__brand-mark {
+    width: 45px;
+    height: 45px;
+    display: grid;
+    place-items: center;
+    border-radius: 50% 50% 50% 5px;
+    color: var(--rd-white);
+    background: linear-gradient(140deg, var(--rd-teal), var(--rd-deep));
+    box-shadow: 0 8px 18px rgba(22, 106, 103, .25);
+    transform: rotate(-6deg);
+}
+
+.receptionist-dashboard__brand-mark svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linejoin: round;
+    transform: rotate(6deg);
+}
+
+.receptionist-dashboard__brand-name {
+    color: var(--rd-ink);
+    font-family: "Playfair Display", serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.08;
+    white-space: nowrap;
+}
+
+.receptionist-dashboard__brand-name small {
+    display: block;
+    margin-top: 5px;
+    color: var(--rd-gold);
+    font-family: "Be Vietnam Pro", sans-serif;
+    font-size: .58rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+}
+
+.receptionist-dashboard__nav {
+    display: flex;
+    align-items: center;
+    gap: clamp(14px, 2vw, 28px);
+    min-width: 0;
+}
+
+.receptionist-dashboard__nav a {
+    position: relative;
+    padding: 10px 0;
+    color: var(--rd-muted);
+    font-size: .84rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: color .18s ease;
+}
+
+.receptionist-dashboard__nav a::after {
+    position: absolute;
+    right: 0;
+    bottom: 3px;
+    left: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--rd-gold);
+    content: "";
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .18s ease;
+}
+
+.receptionist-dashboard__nav a:hover,
+.receptionist-dashboard__nav a[aria-current="page"] {
+    color: var(--rd-ink);
+}
+
+.receptionist-dashboard__nav a:hover::after,
+.receptionist-dashboard__nav a[aria-current="page"]::after {
+    transform: scaleX(1);
+}
+
+.receptionist-dashboard__account {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 15px;
+    flex: none;
+}
+
+.receptionist-dashboard__account-copy {
+    display: grid;
+    line-height: 1.35;
+    text-align: right;
+}
+
+.receptionist-dashboard__account-copy strong {
+    max-width: 180px;
+    overflow: hidden;
+    color: var(--rd-ink);
+    font-size: .77rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.receptionist-dashboard__account-copy small {
+    color: var(--rd-muted);
+    font-size: .68rem;
+}
+
+.receptionist-dashboard__password-link,
+.receptionist-dashboard__logout {
+    color: var(--rd-teal);
+    font-size: .76rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.receptionist-dashboard__logout-form {
+    margin: 0;
+}
+
+.receptionist-dashboard__logout {
+    padding: 9px 14px;
+    border: 1px solid rgba(22, 106, 103, .24);
+    border-radius: 999px;
+    background: var(--rd-white);
+    cursor: pointer;
+    transition: color .18s ease, background .18s ease, border-color .18s ease;
+}
+
+.receptionist-dashboard__logout:hover {
+    border-color: var(--rd-teal);
+    color: var(--rd-white);
+    background: var(--rd-teal);
+}
+
+.receptionist-dashboard__password-link:hover {
+    color: var(--rd-deep);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.receptionist-dashboard__messages {
+    width: min(1200px, calc(100% - 48px));
+    margin: 18px auto 0;
+}
+
+.receptionist-dashboard__message {
+    margin: 0 0 8px;
+    padding: 12px 16px;
+    border: 1px solid var(--rd-line);
+    border-radius: 12px;
+    color: var(--rd-ink);
+    background: var(--rd-white);
+    font-size: .85rem;
+}
+
+.receptionist-dashboard__message--success {
+    border-color: rgba(22, 106, 103, .22);
+    background: #f2faf7;
+}
+
+.receptionist-dashboard__message--warning {
+    border-color: rgba(200, 162, 78, .4);
+    background: #fffaf0;
+}
+
+.receptionist-dashboard__message--error {
+    border-color: #f1d1cb;
+    color: #9e3c35;
+    background: #fff5f3;
+}
+
+.receptionist-dashboard__main {
+    width: min(1200px, calc(100% - 48px));
+    margin: 0 auto;
+}
+
+.receptionist-dashboard__content {
+    padding: 48px 0 70px;
+}
+
+.receptionist-dashboard__welcome {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 29px;
+}
+
+.receptionist-dashboard__eyebrow {
+    display: inline-block;
+    color: var(--rd-teal);
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: 2.3px;
+}
+
+.receptionist-dashboard__welcome h1 {
+    margin: 9px 0 7px;
+    color: var(--rd-ink);
+    font-family: "Playfair Display", serif;
+    font-size: clamp(2rem, 3.4vw, 2.85rem);
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.receptionist-dashboard__welcome p,
+.receptionist-dashboard__section-heading p {
+    margin: 0;
+    color: var(--rd-muted);
+    font-size: .88rem;
+}
+
+.receptionist-dashboard__date-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    flex: none;
+    padding: 11px 15px;
+    border: 1px solid var(--rd-line);
+    border-radius: 999px;
+    color: var(--rd-muted);
+    background: rgba(255, 255, 255, .76);
+    font-size: .75rem;
+    font-weight: 600;
+}
+
+.receptionist-dashboard__date-chip svg,
+.receptionist-dashboard__button svg,
+.receptionist-dashboard__stat-icon svg,
+.receptionist-dashboard__quick-icon svg,
+.receptionist-dashboard__quick-arrow,
+.receptionist-dashboard__empty-icon svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.receptionist-dashboard__date-chip svg {
+    color: var(--rd-gold);
+}
+
+.receptionist-dashboard__stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 17px;
+    margin-bottom: 28px;
+}
+
+.receptionist-dashboard__stat-card {
+    min-height: 150px;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 24px;
+    border: 1px solid rgba(233, 225, 211, .9);
+    border-radius: 22px;
+    background: var(--rd-white);
+    box-shadow: var(--rd-shadow);
+}
+
+.receptionist-dashboard__stat-icon,
+.receptionist-dashboard__quick-icon,
+.receptionist-dashboard__empty-icon {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    border-radius: 16px;
+    color: var(--rd-teal);
+    background: var(--rd-teal-soft);
+}
+
+.receptionist-dashboard__stat-icon--gold,
+.receptionist-dashboard__quick-icon--gold {
+    color: #8b6a2c;
+    background: var(--rd-gold-soft);
+}
+
+.receptionist-dashboard__stat-icon--soft,
+.receptionist-dashboard__quick-icon--soft {
+    color: var(--rd-deep);
+    background: #edf4f1;
+}
+
+.receptionist-dashboard__stat-copy {
+    min-width: 0;
+    display: grid;
+}
+
+.receptionist-dashboard__stat-copy > span {
+    color: var(--rd-muted);
+    font-size: .8rem;
+    font-weight: 600;
+}
+
+.receptionist-dashboard__stat-copy strong {
+    margin-top: 2px;
+    color: var(--rd-ink);
+    font-family: "Playfair Display", serif;
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+}
+
+.receptionist-dashboard__stat-copy small {
+    margin-top: 5px;
+    color: #84918e;
+    font-size: .7rem;
+}
+
+.receptionist-dashboard__panel {
+    padding: 27px 28px 22px;
+    border: 1px solid rgba(233, 225, 211, .95);
+    border-radius: 24px;
+    background: var(--rd-white);
+    box-shadow: var(--rd-shadow);
+}
+
+.receptionist-dashboard__section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 20px;
+}
+
+.receptionist-dashboard__section-heading h2 {
+    margin: 5px 0 3px;
+    color: var(--rd-ink);
+    font-family: "Playfair Display", serif;
+    font-size: 1.55rem;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.receptionist-dashboard__section-heading p {
+    font-size: .78rem;
+}
+
+.receptionist-dashboard__button {
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 10px 15px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: .76rem;
+    font-weight: 700;
+    text-align: center;
+    transition: color .18s ease, background .18s ease, border-color .18s ease, transform .18s ease;
+}
+
+.receptionist-dashboard__button:hover {
+    transform: translateY(-1px);
+}
+
+.receptionist-dashboard__button--outline {
+    border-color: rgba(22, 106, 103, .25);
+    color: var(--rd-teal) !important;
+    background: var(--rd-white);
+}
+
+.receptionist-dashboard__button--outline:hover {
+    border-color: var(--rd-teal);
+    background: #f5faf8;
+}
+
+.receptionist-dashboard__button--primary {
+    color: var(--rd-white) !important;
+    background: var(--rd-teal);
+}
+
+.receptionist-dashboard__button--primary:hover {
+    background: var(--rd-deep);
+}
+
+.receptionist-dashboard__button svg {
+    width: 17px;
+    height: 17px;
+}
+
+.receptionist-dashboard__patient-head,
+.receptionist-dashboard__patient-row {
+    display: grid;
+    grid-template-columns: 118px minmax(170px, 1fr) 145px 150px minmax(190px, auto);
+    align-items: center;
+    gap: 14px;
+}
+
+.receptionist-dashboard__patient-head {
+    padding: 0 14px 10px;
+    border-bottom: 1px solid var(--rd-line);
+    color: #81908c;
+    font-size: .67rem;
+    font-weight: 700;
+    letter-spacing: .3px;
+}
+
+.receptionist-dashboard__patient-row {
+    min-height: 75px;
+    padding: 13px 14px;
+    border-bottom: 1px solid #f1eee7;
+    font-size: .76rem;
+}
+
+.receptionist-dashboard__patient-row:last-child {
+    border-bottom: 0;
+}
+
+.receptionist-dashboard__patient-code strong {
+    color: var(--rd-teal);
+    font-size: .73rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.receptionist-dashboard__patient-name strong {
+    display: block;
+    overflow: hidden;
+    color: var(--rd-ink);
+    font-size: .79rem;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.receptionist-dashboard__patient-phone a,
+.receptionist-dashboard__patient-created {
+    color: var(--rd-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.receptionist-dashboard__patient-phone a:hover {
+    color: var(--rd-teal);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.receptionist-dashboard__patient-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px 11px;
+}
+
+.receptionist-dashboard__row-action {
+    color: var(--rd-teal);
+    font-size: .69rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.receptionist-dashboard__row-action:hover {
+    color: var(--rd-deep);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.receptionist-dashboard__row-action--muted {
+    color: #788681;
+}
+
+.receptionist-dashboard__linked-badge {
+    padding: 4px 8px;
+    border-radius: 999px;
+    color: var(--rd-teal);
+    background: var(--rd-teal-soft);
+    font-size: .64rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.receptionist-dashboard__mobile-label {
+    display: none;
+}
+
+.receptionist-dashboard__empty-state {
+    padding: 35px 20px 39px;
+    border: 1px dashed #d8ded8;
+    border-radius: 18px;
+    text-align: center;
+    background: #fcfdfb;
+}
+
+.receptionist-dashboard__empty-icon {
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 10px;
+    color: #8a9b96;
+}
+
+.receptionist-dashboard__empty-state h3 {
+    margin: 0 0 5px;
+    color: var(--rd-ink);
+    font-family: "Playfair Display", serif;
+    font-size: 1.24rem;
+    font-weight: 600;
+}
+
+.receptionist-dashboard__empty-state p {
+    margin: 0 0 17px;
+    color: var(--rd-muted);
+    font-size: .78rem;
+}
+
+.receptionist-dashboard__quick-section {
+    margin-top: 31px;
+}
+
+.receptionist-dashboard__section-heading--compact {
+    margin-bottom: 15px;
+}
+
+.receptionist-dashboard__section-heading--compact h2 {
+    margin-bottom: 0;
+}
+
+.receptionist-dashboard__quick-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+}
+
+.receptionist-dashboard__quick-card {
+    min-height: 92px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 17px 19px;
+    border: 1px solid rgba(233, 225, 211, .95);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, .92);
+    box-shadow: 0 7px 22px rgba(11, 38, 37, .035);
+    transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+.receptionist-dashboard__quick-card:hover {
+    border-color: rgba(22, 106, 103, .3);
+    box-shadow: var(--rd-shadow);
+    transform: translateY(-2px);
+}
+
+.receptionist-dashboard__quick-icon {
+    width: 43px;
+    height: 43px;
+    border-radius: 14px;
+}
+
+.receptionist-dashboard__quick-card > span:nth-child(2) {
+    min-width: 0;
+    display: grid;
+    flex: 1;
+}
+
+.receptionist-dashboard__quick-card strong {
+    overflow: hidden;
+    color: var(--rd-ink);
+    font-size: .78rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.receptionist-dashboard__quick-card small {
+    margin-top: 4px;
+    color: var(--rd-muted);
+    font-size: .68rem;
+    line-height: 1.5;
+}
+
+.receptionist-dashboard__quick-arrow {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    color: var(--rd-gold);
+    transition: transform .18s ease;
+}
+
+.receptionist-dashboard__quick-card:hover .receptionist-dashboard__quick-arrow {
+    transform: translateX(3px);
+}
+
+.receptionist-dashboard__footer {
+    padding: 20px 24px 27px;
+    color: #87928f;
+    font-size: .69rem;
+    text-align: center;
+}
+
+.receptionist-dashboard__footer span {
+    margin: 0 5px;
+    color: var(--rd-gold);
+}
+
+.receptionist-dashboard a:focus-visible,
+.receptionist-dashboard button:focus-visible {
+    outline: 3px solid rgba(22, 106, 103, .48);
+    outline-offset: 3px;
+}
+
+@media (max-width: 1080px) {
+    .receptionist-dashboard__topbar-inner {
+        gap: 18px;
+    }
+
+    .receptionist-dashboard__account {
+        gap: 10px;
+    }
+
+    .receptionist-dashboard__account-copy {
+        display: none;
+    }
+
+    .receptionist-dashboard__patient-head,
+    .receptionist-dashboard__patient-row {
+        grid-template-columns: 105px minmax(145px, 1fr) 130px 138px minmax(175px, auto);
+        gap: 10px;
+    }
+}
+
+@media (max-width: 820px) {
+    .receptionist-dashboard__topbar-inner {
+        width: min(100% - 36px, 720px);
+        min-height: 76px;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 6px 18px;
+        padding: 12px 0 8px;
+    }
+
+    .receptionist-dashboard__brand-mark {
+        width: 41px;
+        height: 41px;
+    }
+
+    .receptionist-dashboard__brand-name {
+        font-size: 1.12rem;
+    }
+
+    .receptionist-dashboard__nav {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+        gap: clamp(24px, 7vw, 58px);
+        border-top: 1px solid #f1eee7;
+    }
+
+    .receptionist-dashboard__account {
+        margin-left: auto;
+    }
+
+    .receptionist-dashboard__account-copy {
+        display: grid;
+    }
+
+    .receptionist-dashboard__account-copy strong {
+        max-width: 150px;
+    }
+
+    .receptionist-dashboard__main {
+        width: min(100% - 36px, 720px);
+    }
+
+    .receptionist-dashboard__content {
+        padding-top: 36px;
+    }
+
+    .receptionist-dashboard__stats {
+        grid-template-columns: 1fr;
+        gap: 11px;
+    }
+
+    .receptionist-dashboard__stat-card {
+        min-height: 0;
+        align-items: center;
+        padding: 18px 20px;
+    }
+
+    .receptionist-dashboard__stat-copy {
+        grid-template-columns: 1fr auto;
+        align-items: baseline;
+        flex: 1;
+    }
+
+    .receptionist-dashboard__stat-copy strong {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        margin-left: 12px;
+        font-size: 1.8rem;
+    }
+
+    .receptionist-dashboard__stat-copy small {
+        grid-column: 1;
+    }
+
+    .receptionist-dashboard__patient-head {
+        display: none;
+    }
+
+    .receptionist-dashboard__patient-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 11px 16px;
+        padding: 16px 5px;
+    }
+
+    .receptionist-dashboard__mobile-label {
+        display: block;
+        margin-bottom: 3px;
+        color: #87928f;
+        font-size: .62rem;
+        font-weight: 600;
+    }
+
+    .receptionist-dashboard__patient-name strong {
+        white-space: normal;
+    }
+
+    .receptionist-dashboard__patient-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 560px) {
+    .receptionist-dashboard__topbar-inner,
+    .receptionist-dashboard__main {
+        width: calc(100% - 28px);
+    }
+
+    .receptionist-dashboard__topbar-inner {
+        gap: 8px 10px;
+    }
+
+    .receptionist-dashboard__brand {
+        gap: 8px;
+    }
+
+    .receptionist-dashboard__brand-mark {
+        width: 36px;
+        height: 36px;
+    }
+
+    .receptionist-dashboard__brand-name {
+        font-size: 1rem;
+    }
+
+    .receptionist-dashboard__brand-name small {
+        font-size: .5rem;
+        letter-spacing: 2.5px;
+    }
+
+    .receptionist-dashboard__account {
+        gap: 8px;
+    }
+
+    .receptionist-dashboard__account-copy {
+        display: none;
+    }
+
+    .receptionist-dashboard__password-link {
+        display: none;
+    }
+
+    .receptionist-dashboard__logout {
+        padding: 8px 11px;
+        font-size: .68rem;
+    }
+
+    .receptionist-dashboard__nav {
+        justify-content: space-around;
+        gap: 8px;
+    }
+
+    .receptionist-dashboard__nav a {
+        font-size: .72rem;
+    }
+
+    .receptionist-dashboard__content {
+        padding: 30px 0 44px;
+    }
+
+    .receptionist-dashboard__welcome {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 14px;
+        margin-bottom: 20px;
+    }
+
+    .receptionist-dashboard__welcome h1 {
+        font-size: clamp(1.8rem, 8vw, 2.3rem);
+    }
+
+    .receptionist-dashboard__welcome p {
+        font-size: .8rem;
+    }
+
+    .receptionist-dashboard__date-chip {
+        padding: 9px 12px;
+        font-size: .68rem;
+    }
+
+    .receptionist-dashboard__stat-card {
+        gap: 13px;
+        padding: 16px;
+        border-radius: 18px;
+    }
+
+    .receptionist-dashboard__stat-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 14px;
+    }
+
+    .receptionist-dashboard__stat-copy > span {
+        font-size: .72rem;
+    }
+
+    .receptionist-dashboard__stat-copy small {
+        font-size: .62rem;
+    }
+
+    .receptionist-dashboard__stat-copy strong {
+        font-size: 1.55rem;
+    }
+
+    .receptionist-dashboard__panel {
+        padding: 20px 16px 14px;
+        border-radius: 20px;
+    }
+
+    .receptionist-dashboard__section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 13px;
+    }
+
+    .receptionist-dashboard__section-heading h2 {
+        font-size: 1.38rem;
+    }
+
+    .receptionist-dashboard__section-heading > .receptionist-dashboard__button {
+        width: 100%;
+    }
+
+    .receptionist-dashboard__patient-row {
+        gap: 10px 11px;
+    }
+
+    .receptionist-dashboard__patient-code strong,
+    .receptionist-dashboard__patient-phone,
+    .receptionist-dashboard__patient-created {
+        font-size: .68rem;
+    }
+
+    .receptionist-dashboard__patient-actions {
+        gap: 8px 13px;
+    }
+
+    .receptionist-dashboard__row-action {
+        font-size: .66rem;
+    }
+
+    .receptionist-dashboard__quick-grid {
+        grid-template-columns: 1fr;
+        gap: 9px;
+    }
+
+    .receptionist-dashboard__quick-card {
+        min-height: 80px;
+        gap: 11px;
+        padding: 13px;
+    }
+
+    .receptionist-dashboard__quick-icon {
+        width: 39px;
+        height: 39px;
+    }
+
+    .receptionist-dashboard__quick-card strong {
+        font-size: .72rem;
+        white-space: normal;
+    }
+
+    .receptionist-dashboard__quick-card small {
+        font-size: .63rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .receptionist-dashboard *,
+    .receptionist-dashboard *::before,
+    .receptionist-dashboard *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}

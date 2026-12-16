@@ -1,0 +1,164 @@
+{% extends "staff_base.html" %}
+
+{% block title %}Tổng quan lễ tân | Nha khoa Thành Tích{% endblock %}
+
+{% block content %}
+<div class="receptionist-dashboard__content">
+    <section class="receptionist-dashboard__welcome" aria-labelledby="dashboard-title">
+        <div>
+            <span class="receptionist-dashboard__eyebrow">TỔNG QUAN CÔNG VIỆC</span>
+            <h1 id="dashboard-title">{{ greeting }}, {{ employee.full_name }}!</h1>
+            <p>Theo dõi hồ sơ bệnh nhân và các thao tác tiếp nhận thường dùng.</p>
+        </div>
+        <div class="receptionist-dashboard__date-chip">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8V6.5M16 2.8V6.5"/></svg>
+            <time datetime="{{ current_date|date:'Y-m-d' }}">{{ weekday_name }}, ngày {{ current_date|date:"d/m/Y" }}</time>
+        </div>
+    </section>
+
+    <section class="receptionist-dashboard__stats" aria-label="Thống kê bệnh nhân">
+        <article class="receptionist-dashboard__stat-card">
+            <span class="receptionist-dashboard__stat-icon receptionist-dashboard__stat-icon--teal" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.8 20v-1.2a5 5 0 0 1 5-5h2.4a5 5 0 0 1 5 5V20M16 4.8a3.5 3.5 0 0 1 0 6.7M17.2 14h.8a3.2 3.2 0 0 1 3.2 3.2V20"/></svg>
+            </span>
+            <div class="receptionist-dashboard__stat-copy">
+                <span>Tổng số bệnh nhân</span>
+                <strong>{{ total_patients }}</strong>
+                <small>Tất cả hồ sơ trong hệ thống</small>
+            </div>
+        </article>
+
+        <article class="receptionist-dashboard__stat-card">
+            <span class="receptionist-dashboard__stat-icon receptionist-dashboard__stat-icon--gold" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="17" rx="3"/><path d="M8 2.5v4M16 2.5v4M4 9h16M12 12v6M9 15h6"/></svg>
+            </span>
+            <div class="receptionist-dashboard__stat-copy">
+                <span>Bệnh nhân mới</span>
+                <strong>{{ new_patients_this_month }}</strong>
+                <small>Được tạo trong tháng này</small>
+            </div>
+        </article>
+
+        <article class="receptionist-dashboard__stat-card">
+            <span class="receptionist-dashboard__stat-icon receptionist-dashboard__stat-icon--soft" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-8.2 8 8.8 8.8 0 0 1-3.6-.8L3 20l1.4-4.1a7.6 7.6 0 0 1-1.2-4.1 8 8 0 0 1 8.2-8 8 8 0 0 1 8.6 7.7z"/><path d="m8.5 11.8 2.2 2.2 4.8-5"/></svg>
+            </span>
+            <div class="receptionist-dashboard__stat-copy">
+                <span>Đang được theo dõi</span>
+                <strong>{{ following_patients }}</strong>
+                <small>Hồ sơ có trạng thái đang theo dõi</small>
+            </div>
+        </article>
+    </section>
+
+    <section class="receptionist-dashboard__panel receptionist-dashboard__recent" aria-labelledby="recent-title">
+        <div class="receptionist-dashboard__section-heading">
+            <div>
+                <span class="receptionist-dashboard__eyebrow">HỒ SƠ BỆNH NHÂN</span>
+                <h2 id="recent-title">Hồ sơ mới nhất</h2>
+                <p>Sáu hồ sơ được tạo gần đây nhất.</p>
+            </div>
+            <a class="receptionist-dashboard__button receptionist-dashboard__button--outline" href="{% url 'patients:index' %}">
+                Xem tất cả bệnh nhân
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+            </a>
+        </div>
+
+        {% if recent_patients %}
+            <div class="receptionist-dashboard__patient-list" aria-label="Sáu hồ sơ bệnh nhân mới nhất">
+                <div class="receptionist-dashboard__patient-head" aria-hidden="true">
+                    <span>Mã bệnh nhân</span>
+                    <span>Họ và tên</span>
+                    <span>Số điện thoại</span>
+                    <span>Thời gian tạo</span>
+                    <span>Thao tác</span>
+                </div>
+                {% for patient in recent_patients %}
+                    <article class="receptionist-dashboard__patient-row">
+                        <div class="receptionist-dashboard__patient-code">
+                            <span class="receptionist-dashboard__mobile-label">Mã bệnh nhân</span>
+                            <strong>{{ patient.code }}</strong>
+                        </div>
+                        <div class="receptionist-dashboard__patient-name">
+                            <span class="receptionist-dashboard__mobile-label">Họ và tên</span>
+                            <strong>{{ patient.full_name }}</strong>
+                        </div>
+                        <div class="receptionist-dashboard__patient-phone">
+                            <span class="receptionist-dashboard__mobile-label">Số điện thoại</span>
+                            <a href="tel:{{ patient.phone }}">{{ patient.phone }}</a>
+                        </div>
+                        <div class="receptionist-dashboard__patient-created">
+                            <span class="receptionist-dashboard__mobile-label">Thời gian tạo</span>
+                            <time datetime="{{ patient.created_at|date:'c' }}">{{ patient.created_at|date:"d/m/Y, H:i" }}</time>
+                        </div>
+                        <div class="receptionist-dashboard__patient-actions">
+                            <a class="receptionist-dashboard__row-action" href="{% url 'patients:detail' patient_id=patient.pk %}">Xem chi tiết</a>
+                            <a class="receptionist-dashboard__row-action receptionist-dashboard__row-action--muted" href="{% url 'patients:update' patient_id=patient.pk %}">Cập nhật</a>
+                            {% if patient.active_account_links %}
+                                <span class="receptionist-dashboard__linked-badge">Đã liên kết</span>
+                            {% else %}
+                                <a class="receptionist-dashboard__row-action receptionist-dashboard__row-action--muted" href="{% url 'patients:link_account' patient_id=patient.pk %}">Liên kết tài khoản</a>
+                            {% endif %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="receptionist-dashboard__empty-state">
+                <span class="receptionist-dashboard__empty-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM12 10v6M9 13h6"/></svg>
+                </span>
+                <h3>Chưa có hồ sơ bệnh nhân</h3>
+                <p>Hồ sơ mới sẽ xuất hiện tại đây sau khi được tạo.</p>
+                <a class="receptionist-dashboard__button receptionist-dashboard__button--primary" href="{% url 'patients:create' %}">Thêm hồ sơ đầu tiên</a>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="receptionist-dashboard__quick-section" aria-labelledby="quick-title">
+        <div class="receptionist-dashboard__section-heading receptionist-dashboard__section-heading--compact">
+            <div>
+                <span class="receptionist-dashboard__eyebrow">THAO TÁC THƯỜNG DÙNG</span>
+                <h2 id="quick-title">Truy cập nhanh</h2>
+            </div>
+        </div>
+        <div class="receptionist-dashboard__quick-grid">
+            <a class="receptionist-dashboard__quick-card" href="{% url 'patients:index' %}">
+                <span class="receptionist-dashboard__quick-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.8 20v-1.2a5 5 0 0 1 5-5h2.4a5 5 0 0 1 5 5V20M17 8h4M19 6v4"/></svg></span>
+                <span><strong>Quản lý hồ sơ bệnh nhân</strong><small>Tìm và xem danh sách hồ sơ</small></span>
+                <svg class="receptionist-dashboard__quick-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+            </a>
+            <a class="receptionist-dashboard__quick-card" href="{% url 'patients:create' %}">
+                <span class="receptionist-dashboard__quick-icon receptionist-dashboard__quick-icon--gold" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM12 10v6M9 13h6"/></svg></span>
+                <span><strong>Thêm hồ sơ bệnh nhân</strong><small>Tạo hồ sơ mới trên hệ thống</small></span>
+                <svg class="receptionist-dashboard__quick-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+            </a>
+            {% if recent_patients %}
+                {% with selected_patient=recent_patients|first %}
+                    <a class="receptionist-dashboard__quick-card" href="{% url 'patients:detail' patient_id=selected_patient.pk %}">
+                        <span class="receptionist-dashboard__quick-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21zM4 5.5v13A2.5 2.5 0 0 1 6.5 16H20"/><path d="M8 7h8M8 10h6"/></svg></span>
+                        <span><strong>Xem và cập nhật hồ sơ</strong><small>Mở hồ sơ mới nhất hoặc chọn hồ sơ khác</small></span>
+                        <svg class="receptionist-dashboard__quick-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+                    </a>
+                    <a class="receptionist-dashboard__quick-card" href="{% url 'patients:index' %}">
+                        <span class="receptionist-dashboard__quick-icon receptionist-dashboard__quick-icon--soft" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.5"/><path d="M2 20v-1a5 5 0 0 1 5-5h2M16 14l5 5M21 14l-5 5M15 5h6M18 2v6"/></svg></span>
+                        <span><strong>Liên kết tài khoản bệnh nhân</strong><small>Chọn hồ sơ rồi mở luồng liên kết hiện có</small></span>
+                        <svg class="receptionist-dashboard__quick-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+                    </a>
+                {% endwith %}
+            {% else %}
+                <a class="receptionist-dashboard__quick-card" href="{% url 'patients:index' %}">
+                    <span class="receptionist-dashboard__quick-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21zM4 5.5v13A2.5 2.5 0 0 1 6.5 16H20"/><path d="M8 7h8M8 10h6"/></svg></span>
+                    <span><strong>Xem và cập nhật hồ sơ</strong><small>Chọn hồ sơ trong danh sách bệnh nhân</small></span>
+                    <svg class="receptionist-dashboard__quick-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+                </a>
+                <a class="receptionist-dashboard__quick-card" href="{% url 'patients:index' %}">
+                    <span class="receptionist-dashboard__quick-icon receptionist-dashboard__quick-icon--soft" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.5"/><path d="M2 20v-1a5 5 0 0 1 5-5h2M16 14l5 5M21 14l-5 5M15 5h6M18 2v6"/></svg></span>
+                    <span><strong>Liên kết tài khoản bệnh nhân</strong><small>Chọn hồ sơ rồi mở luồng liên kết hiện có</small></span>
+                    <svg class="receptionist-dashboard__quick-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+                </a>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}

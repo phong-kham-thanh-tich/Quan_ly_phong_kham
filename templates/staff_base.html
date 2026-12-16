@@ -1,0 +1,61 @@
+{% load static %}
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#FAF7F1">
+    <title>{% block title %}Khu vực nhân viên | Nha khoa Thành Tích{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/receptionist_dashboard.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="receptionist-dashboard">
+    <header class="receptionist-dashboard__topbar">
+        <div class="receptionist-dashboard__topbar-inner">
+            <a class="receptionist-dashboard__brand" href="{% url 'core:receptionist_dashboard' %}" aria-label="Thành Tích - Nha khoa">
+                <span class="receptionist-dashboard__brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false">
+                        <path d="M12 3.2c-3.6 0-6.2 2.3-6.2 5.9 0 2.7 1.2 4.2 1.5 6.9.2 1.7.5 4.3 2 4.3 1.4 0 1.1-3.1 1.9-3.1s.7 3.1 1.9 3.1 1.2-3.1 1.9-3.1 0 3.1 1.9 3.1c1.5 0 1.8-2.6 2-4.3.3-2.7 1.5-4.2 1.5-6.9 0-3.6-2.8-6-6.4-6z"/>
+                    </svg>
+                </span>
+                <span class="receptionist-dashboard__brand-name">Thành Tích<small>NHA KHOA</small></span>
+            </a>
+
+            <nav class="receptionist-dashboard__nav" aria-label="Điều hướng nhân viên">
+                <a href="{% url 'core:receptionist_dashboard' %}" aria-current="page">Tổng quan</a>
+                <a href="{% url 'patients:index' %}">Bệnh nhân</a>
+                <a href="{% url 'patients:create' %}">Thêm hồ sơ</a>
+            </nav>
+
+            <div class="receptionist-dashboard__account">
+                <span class="receptionist-dashboard__account-copy">
+                    <strong>{{ employee.full_name }}</strong>
+                    <small>Lễ tân</small>
+                </span>
+                <a class="receptionist-dashboard__password-link" href="{% url 'accounts:password_change' %}">Đổi mật khẩu</a>
+                <form method="post" action="{% url 'accounts:logout' %}" class="receptionist-dashboard__logout-form">
+                    {% csrf_token %}
+                    <button class="receptionist-dashboard__logout" type="submit">Đăng xuất</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    {% if messages %}
+        <div class="receptionist-dashboard__messages" aria-live="polite">
+            {% for message in messages %}
+                <p class="receptionist-dashboard__message receptionist-dashboard__message--{{ message.tags }}">{{ message }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <main class="receptionist-dashboard__main">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="receptionist-dashboard__footer">Nha khoa Thành Tích <span>·</span> Khu vực làm việc nội bộ</footer>
+</body>
+</html>
