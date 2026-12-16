@@ -1590,3 +1590,214 @@ class AppointmentViewTests(AppointmentServiceTestMixin, TestCase):
                     reverse("appointments:detail", args=[appointment.pk])
                 )
                 self.assertEqual(response.status_code, 403)
+
+
+    # POST view permission and workflow tests
+
+    def test_confirm_post_allows_staff_roles(self):
+        for role in self.staff_roles:
+            with self.subTest(role=role):
+                appointment = self.make_saved_appointment()
+                user = self.make_staff_user(role)
+                self.client.force_login(user)
+
+                response = self.client.post(
+                    reverse("appointments:confirm", args=[appointment.pk])
+                )
+
+                self.assertEqual(response.status_code, 302)
+                appointment.refresh_from_db()
+                self.assertEqual(appointment.status, Appointment.Status.CONFIRMED)
+                self.assertEqual(appointment.confirmed_by, user)
+                self.assertIsNotNone(appointment.confirmed_at)
+
+    def test_confirm_post_denies_patient_doctor_and_cashier(self):
+        appointment = self.make_saved_appointment()
+        users = (
+            self.patient_user,
+            self.make_staff_user(User.Role.DOCTOR),
+            self.make_staff_user(User.Role.CASHIER),
+        )
+
+        for user in users:
+            with self.subTest(role=user.role):
+                self.client.force_login(user)
+                response = self.client.post(
+                    reverse("appointments:confirm", args=[appointment.pk])
+                )
+                self.assertEqual(response.status_code, 403)
+                appointment.refresh_from_db()
+                self.assertEqual(appointment.status, Appointment.Status.PENDING)
+
+    def test_cancel_post_allows_linked_patient(self):
+        appointment = self.make_saved_appointment()
+        self.client.force_login(self.patient_user)
+
+        response = self.client.post(
+            reverse("appointments:cancel", args=[appointment.pk]),
+            {"cancel_reason": "Bệnh nhân yêu cầu hủy"},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.CANCELLED)
+        self.assertEqual(appointment.cancelled_by, self.patient_user)
+        self.assertEqual(appointment.cancel_reason, "Bệnh nhân yêu cầu hủy")
+        self.assertIsNotNone(appointment.cancelled_at)
+        self.assertFalse(
+            AppointmentSlot.objects.filter(appointment=appointment).exists()
+        )
+
+    def test_cancel_post_allows_staff_roles(self):
+        for role in self.staff_roles:
+            with self.subTest(role=role):
+                appointment = self.make_saved_appointment()
+                user = self.make_staff_user(role)
+                self.client.force_login(user)
+
+                response = self.client.post(
+                    reverse("appointments:cancel", args=[appointment.pk]),
+                    {"cancel_reason": "Nhân viên hỗ trợ hủy lịch"},
+                )
+
+                self.assertEqual(response.status_code, 302)
+                appointment.refresh_from_db()
+                self.assertEqual(appointment.status, Appointment.Status.CANCELLED)
+                self.assertEqual(appointment.cancelled_by, user)
+                self.assertFalse(
+                    AppointmentSlot.objects.filter(appointment=appointment).exists()
+                )
+
+    def test_cancel_post_denies_unlinked_patient(self):
+        appointment = self.make_saved_appointment(patient=self.make_patient())
+        self.client.force_login(self.patient_user)
+
+        response = self.client.post(
+            reverse("appointments:cancel", args=[appointment.pk]),
+            {"cancel_reason": "Yêu cầu hủy"},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.PENDING)
+        self.assertTrue(
+            AppointmentSlot.objects.filter(appointment=appointment).exists()
+        )
+
+    def test_cancel_post_denies_revoked_patient_link(self):
+        appointment = self.make_saved_appointment()
+
+        PatientAccountLink.objects.filter(
+            user=self.patient_user,
+            patient=self.patient,
+        ).update(status=PatientAccountLink.Status.REVOKED)
+
+        self.client.force_login(self.patient_user)
+        response = self.client.post(
+            reverse("appointments:cancel", args=[appointment.pk]),
+            {"cancel_reason": "Yêu cầu hủy"},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.PENDING)
+        self.assertTrue(
+            AppointmentSlot.objects.filter(appointment=appointment).exists()
+        )
+
+    def test_cancel_post_denies_doctor_and_cashier(self):
+        appointment = self.make_saved_appointment()
+
+        for role in (User.Role.DOCTOR, User.Role.CASHIER):
+            with self.subTest(role=role):
+                user = self.make_staff_user(role)
+                self.client.force_login(user)
+
+                response = self.client.post(
+                    reverse("appointments:cancel", args=[appointment.pk]),
+                    {"cancel_reason": "Yêu cầu hủy"},
+                )
+
+                self.assertEqual(response.status_code, 403)
+                appointment.refresh_from_db()
+                self.assertEqual(appointment.status, Appointment.Status.PENDING)
+
+    def test_no_show_post_allows_staff_roles_and_records_actor(self):
+        for role in self.staff_roles:
+            with self.subTest(role=role):
+                appointment = self.make_saved_appointment(
+                    status=Appointment.Status.CONFIRMED
+                )
+                Appointment.objects.filter(pk=appointment.pk).update(
+                    start_at=timezone.now() - timedelta(minutes=5)
+                )
+                appointment.refresh_from_db()
+
+                user = self.make_staff_user(role)
+                self.client.force_login(user)
+
+                response = self.client.post(
+                    reverse("appointments:no_show", args=[appointment.pk])
+                )
+
+                self.assertEqual(response.status_code, 302)
+                appointment.refresh_from_db()
+                self.assertEqual(appointment.status, Appointment.Status.NO_SHOW)
+                self.assertEqual(appointment.no_show_by, user)
+                self.assertIsNotNone(appointment.no_show_at)
+                self.assertFalse(
+                    AppointmentSlot.objects.filter(appointment=appointment).exists()
+                )
+
+    def test_no_show_post_denies_patient_doctor_and_cashier(self):
+        appointment = self.make_saved_appointment(
+            status=Appointment.Status.CONFIRMED
+        )
+        users = (
+            self.patient_user,
+            self.make_staff_user(User.Role.DOCTOR),
+            self.make_staff_user(User.Role.CASHIER),
+        )
+
+        for user in users:
+            with self.subTest(role=user.role):
+                self.client.force_login(user)
+                response = self.client.post(
+                    reverse("appointments:no_show", args=[appointment.pk])
+                )
+                self.assertEqual(response.status_code, 403)
+                appointment.refresh_from_db()
+                self.assertEqual(appointment.status, Appointment.Status.CONFIRMED)
+
+    def test_no_show_post_rejects_future_appointment(self):
+        appointment = self.make_saved_appointment(
+            status=Appointment.Status.CONFIRMED
+        )
+        user = self.make_staff_user(User.Role.RECEPTIONIST)
+        self.client.force_login(user)
+
+        response = self.client.post(
+            reverse("appointments:no_show", args=[appointment.pk])
+        )
+
+        self.assertEqual(response.status_code, 302)
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.CONFIRMED)
+        self.assertIsNone(appointment.no_show_by)
+        self.assertIsNone(appointment.no_show_at)
+        self.assertTrue(
+            AppointmentSlot.objects.filter(appointment=appointment).exists()
+        )
+
+    def test_no_show_post_rejects_get_request(self):
+        appointment = self.make_saved_appointment(
+            status=Appointment.Status.CONFIRMED
+        )
+        user = self.make_staff_user(User.Role.RECEPTIONIST)
+        self.client.force_login(user)
+
+        response = self.client.get(
+            reverse("appointments:no_show", args=[appointment.pk])
+        )
+
+        self.assertEqual(response.status_code, 405)
