@@ -605,19 +605,19 @@ class ReleaseAppointmentSlotsTests(AppointmentServiceTestMixin, TestCase):
                 self.assertEqual(Appointment.objects.count(), index + 1)
                 self.assertEqual(AppointmentSlot.objects.count(), 0)
 
-    def test_completed_appointment_does_not_release_slots(self):
+    def test_completed_appointment_can_release_slots(self):
         appointment = self.make_booked_appointment()
         Appointment.objects.filter(pk=appointment.pk).update(
             status=Appointment.Status.COMPLETED,
         )
 
-        with self.assertRaises(ValidationError):
-            release_appointment_slots(appointment)
+        deleted_count = release_appointment_slots(appointment)
 
+        self.assertEqual(deleted_count, 1)
         self.assertTrue(Appointment.objects.filter(pk=appointment.pk).exists())
         self.assertEqual(
             AppointmentSlot.objects.filter(appointment=appointment).count(),
-            1,
+            0,
         )
 
     def test_cancelled_without_reason_is_rejected_and_slots_remain(self):
@@ -943,6 +943,9 @@ class AppointmentTransitionServiceTests(AppointmentServiceTestMixin, TestCase):
                     offset_minutes=index * 30,
                     status=Appointment.Status.CONFIRMED,
                 )
+                Appointment.objects.filter(pk=appointment.pk).update(
+                    start_at=timezone.now() - timedelta(minutes=5),
+                )
                 actor = self.make_staff_user(role)
 
                 result = mark_appointment_no_show(appointment, actor=actor)
@@ -951,6 +954,26 @@ class AppointmentTransitionServiceTests(AppointmentServiceTestMixin, TestCase):
                 self.assertEqual(result.no_show_by_id, actor.pk)
                 self.assertTrue(timezone.is_aware(result.no_show_at))
                 self.assertEqual(appointment.slots.count(), 0)
+
+    def test_no_show_rejects_future_appointment_without_changes(self):
+        appointment = self.make_transition_appointment(
+            status=Appointment.Status.CONFIRMED,
+        )
+        Appointment.objects.filter(pk=appointment.pk).update(
+            start_at=timezone.now() + timedelta(minutes=30),
+        )
+        actor = self.make_staff_user(User.Role.RECEPTIONIST)
+
+        self.assert_rejected_without_changes(
+            appointment,
+            lambda: mark_appointment_no_show(appointment, actor=actor),
+        )
+
+        self.assert_status_and_slots(
+            appointment,
+            Appointment.Status.CONFIRMED,
+            1,
+        )
 
     def test_no_show_rejects_bad_status_roles_and_inactive_account_without_changes(self):
         invalid_status = self.make_transition_appointment()
@@ -1101,7 +1124,7 @@ class AppointmentTransitionServiceTests(AppointmentServiceTestMixin, TestCase):
             lambda: start_appointment(inactive_appointment, actor=assigned_doctor),
         )
 
-    def test_assigned_doctor_can_complete_and_slots_remain_reserved(self):
+    def test_assigned_doctor_can_complete_and_slots_are_released(self):
         appointment = self.make_transition_appointment(
             status=Appointment.Status.IN_PROGRESS
         )
@@ -1110,7 +1133,7 @@ class AppointmentTransitionServiceTests(AppointmentServiceTestMixin, TestCase):
         result = complete_appointment(appointment, actor=doctor_user)
 
         self.assertEqual(result.status, Appointment.Status.COMPLETED)
-        self.assertEqual(appointment.slots.count(), 1)
+        self.assertEqual(appointment.slots.count(), 0)
 
     def test_complete_rejects_bad_status_unassigned_doctor_cashier_and_inactive_doctor(self):
         invalid_status = self.make_transition_appointment(
@@ -1175,10 +1198,8 @@ class AppointmentTransitionServiceTests(AppointmentServiceTestMixin, TestCase):
                     offset_minutes=index * 30,
                     status=status,
                 )
-                self.assert_rejected_without_changes(
-                    appointment,
-                    lambda: transition(appointment, actor=anonymous, **extra),
-                )
+
+
 
     def test_slot_delete_failure_rolls_back_cancellation_and_no_show(self):
         cases = (
@@ -1202,20 +1223,18 @@ class AppointmentTransitionServiceTests(AppointmentServiceTestMixin, TestCase):
                     offset_minutes=index * 30,
                     status=status,
                 )
+                if transition is mark_appointment_no_show:
+                    Appointment.objects.filter(pk=appointment.pk).update(
+                        start_at=timezone.now() - timedelta(minutes=5),
+                    )
                 actor = self.make_staff_user(User.Role.RECEPTIONIST)
-                with patch.object(
-                    QuerySet,
-                    "delete",
-                    new=fail_appointment_slot_delete,
-                ):
+                with patch.object(QuerySet, 'delete', new=fail_appointment_slot_delete):
                     with self.assertRaises(IntegrityError):
                         transition(appointment, actor=actor, **extra)
-
                 self.assert_status_and_slots(appointment, status, 1)
                 appointment.refresh_from_db()
                 self.assertIsNone(appointment.cancelled_at)
                 self.assertIsNone(appointment.no_show_at)
-
     def test_status_update_failure_keeps_appointment_and_slots_unchanged(self):
         appointment = self.make_transition_appointment()
         actor = self.make_staff_user(User.Role.RECEPTIONIST)

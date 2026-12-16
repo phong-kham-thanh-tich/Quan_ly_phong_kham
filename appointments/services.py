@@ -25,6 +25,7 @@ SLOT_CONFLICT_CONSTRAINTS = {
 SLOT_RELEASE_STATUSES = {
     Appointment.Status.CANCELLED,
     Appointment.Status.NO_SHOW,
+    Appointment.Status.COMPLETED,
 }
 APPOINTMENT_STAFF_ROLES = {
     User.Role.RECEPTIONIST,
@@ -339,7 +340,12 @@ def release_appointment_slots(appointment):
 
         if locked_appointment.status not in SLOT_RELEASE_STATUSES:
             raise ValidationError(
-                {"status": "Chỉ lịch đã hủy hoặc vắng mặt mới được giải phóng slot."}
+                {
+                    "status": (
+                        "Chỉ lịch đã hủy, vắng mặt hoặc hoàn thành "
+                        "mới được giải phóng slot."
+                    )
+                }
             )
         if (
             locked_appointment.status == Appointment.Status.CANCELLED
@@ -415,6 +421,7 @@ def _transition_appointment(
     actor_fields=(),
     timestamp_fields=(),
     release_slots=False,
+    validate=None,
 ):
     """Apply one approved transition while allowing an enclosing transaction."""
     _validate_instance_reference(appointment, Appointment, "appointment")
@@ -430,22 +437,35 @@ def _transition_appointment(
             ) from exc
 
         # Check the transition precondition immediately after acquiring the lock.
-        if locked_appointment.status != expected_status:
+        allowed_statuses = (
+            set(expected_status)
+            if isinstance(expected_status, (set, tuple, list))
+            else {expected_status}
+        )
+
+        if locked_appointment.status not in allowed_statuses:
             raise ValidationError(
-                {"status": "Lịch hẹn không ở trạng thái cho phép thực hiện thao tác này."}
+                {"status": "Trạng thái lịch hẹn không hợp lệ."}
             )
 
         locked_actor = _get_active_actor(actor)
         authorize(locked_appointment, locked_actor)
 
+        if validate is not None:
+            validate(locked_appointment)
+
         field_updates = field_updates or {}
+
         for field_name, value in field_updates.items():
             if field_name in actor_fields:
                 value = locked_actor
             elif field_name in timestamp_fields:
                 value = timezone.now()
+
             setattr(locked_appointment, field_name, value)
+
         locked_appointment.status = target_status
+
         update_fields = ["status", "updated_at", *field_updates.keys()]
         locked_appointment.save(update_fields=update_fields)
 
@@ -476,59 +496,47 @@ def confirm_appointment(appointment, *, actor):
 
 def cancel_appointment(appointment, *, actor, cancel_reason):
     """Cancel a pending/confirmed appointment and release slots atomically."""
-    return _transition_cancellation(appointment, actor, cancel_reason)
+    reason = (cancel_reason or "").strip()
 
+    if not reason:
+        raise ValidationError(
+            {"cancel_reason": "Vui lòng nhập lý do hủy lịch."}
+        )
 
-def _transition_cancellation(appointment, actor, cancel_reason):
-    """Run the cancellation-specific two-source status transition."""
-    _validate_instance_reference(appointment, Appointment, "appointment")
-
-    with transaction.atomic():
-        try:
-            locked_appointment = (
-                Appointment.objects.select_for_update().get(pk=appointment.pk)
-            )
-        except Appointment.DoesNotExist as exc:
-            raise ValidationError(
-                {"appointment": "Lịch hẹn không còn tồn tại."}
-            ) from exc
-
-        if locked_appointment.status not in {
+    return _transition_appointment(
+        appointment,
+        actor=actor,
+        expected_status={
             Appointment.Status.PENDING,
             Appointment.Status.CONFIRMED,
-        }:
-            raise ValidationError(
-                {"status": "Chỉ lịch chờ xác nhận hoặc đã xác nhận mới được hủy."}
-            )
+        },
+        target_status=Appointment.Status.CANCELLED,
+        authorize=_authorize_cancellation,
+        field_updates={
+            "cancel_reason": reason,
+            "cancelled_by": None,
+            "cancelled_at": None,
+        },
+        actor_fields=("cancelled_by",),
+        timestamp_fields=("cancelled_at",),
+        release_slots=True,
+    )
 
-        locked_actor = _get_active_actor(actor)
-        _authorize_cancellation(locked_appointment, locked_actor)
-        reason = (cancel_reason or "").strip()
-        if not reason:
-            raise ValidationError(
-                {"cancel_reason": "Vui lòng nhập lý do hủy lịch."}
-            )
 
-        locked_appointment.status = Appointment.Status.CANCELLED
-        locked_appointment.cancel_reason = reason
-        locked_appointment.cancelled_by = locked_actor
-        locked_appointment.cancelled_at = timezone.now()
-        locked_appointment.save(
-            update_fields=[
-                "status",
-                "cancel_reason",
-                "cancelled_by",
-                "cancelled_at",
-                "updated_at",
-            ]
+def _validate_no_show_time(appointment):
+    """Prevent marking an appointment as no-show before its start time."""
+    if appointment.start_at >= timezone.now():
+        raise ValidationError(
+            {
+                "start_at": (
+                    "Chỉ được đánh dấu vắng mặt sau khi giờ hẹn đã qua."
+                )
+            }
         )
-        _delete_locked_appointment_slots(locked_appointment)
-
-    return locked_appointment
 
 
 def mark_appointment_no_show(appointment, *, actor):
-    """Mark a confirmed appointment as a no-show and release its slots."""
+    """Mark a confirmed appointment as a no-show after its start time."""
     return _transition_appointment(
         appointment,
         actor=actor,
@@ -544,6 +552,7 @@ def mark_appointment_no_show(appointment, *, actor):
         actor_fields=("no_show_by",),
         timestamp_fields=("no_show_at",),
         release_slots=True,
+        validate=_validate_no_show_time,
     )
 
 
@@ -572,11 +581,9 @@ def start_appointment(appointment, *, actor):
 
 
 def complete_appointment(appointment, *, actor):
-    """Complete an in-progress appointment for its assigned doctor.
+    """Complete an in-progress appointment and release its slots atomically.
 
     Examination records are owned and created by N3, not by this service.
-    Slots are intentionally retained on completion until the group defines
-    whether and when that reservation should be released.
     """
     return _transition_appointment(
         appointment,
@@ -584,4 +591,5 @@ def complete_appointment(appointment, *, actor):
         expected_status=Appointment.Status.IN_PROGRESS,
         target_status=Appointment.Status.COMPLETED,
         authorize=_authorize_assigned_doctor,
+        release_slots=True,
     )

@@ -5,6 +5,7 @@ from datetime import datetime
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -14,7 +15,13 @@ from patients.models import PatientAccountLink
 
 from .forms import BOOKING_ROLES, STAFF_BOOKING_ROLES, AppointmentBookingForm
 from .models import Appointment
-from .services import AppointmentSlotUnavailable, create_appointment
+from .services import (
+    AppointmentSlotUnavailable,
+    cancel_appointment,
+    confirm_appointment,
+    create_appointment,
+    mark_appointment_no_show,
+)
 
 
 def _require_roles(user, allowed_roles):
@@ -257,3 +264,68 @@ def detail(request, pk):
             "appointment": appointment,
         },
     )
+
+@login_required
+@require_POST
+def confirm(request, pk):
+    """Confirm a pending appointment. Staff only."""
+    _require_roles(request.user, STAFF_BOOKING_ROLES)
+
+    appointment = get_object_or_404(Appointment, pk=pk)
+
+    try:
+        confirm_appointment(appointment, actor=request.user)
+    except ValidationError as exc:
+        messages.error(request, "; ".join(exc.messages))
+    else:
+        messages.success(request, "Xác nhận lịch hẹn thành công.")
+
+    return redirect("appointments:detail", pk=pk)
+
+
+@login_required
+@require_POST
+def cancel(request, pk):
+    """Cancel an appointment by its patient or authorized staff."""
+    _require_roles(
+        request.user,
+        STAFF_BOOKING_ROLES | {User.Role.PATIENT},
+    )
+
+    appointment = get_object_or_404(Appointment, pk=pk)
+    cancel_reason = request.POST.get("cancel_reason", "").strip()
+
+    if not cancel_reason:
+        messages.error(request, "Vui lòng nhập lý do hủy lịch.")
+        return redirect("appointments:detail", pk=pk)
+
+    try:
+        cancel_appointment(
+            appointment,
+            actor=request.user,
+            cancel_reason=cancel_reason,
+        )
+    except ValidationError as exc:
+        messages.error(request, "; ".join(exc.messages))
+    else:
+        messages.success(request, "Hủy lịch hẹn thành công.")
+
+    return redirect("appointments:detail", pk=pk)
+
+
+@login_required
+@require_POST
+def no_show(request, pk):
+    """Mark a confirmed appointment as no-show. Staff only."""
+    _require_roles(request.user, STAFF_BOOKING_ROLES)
+
+    appointment = get_object_or_404(Appointment, pk=pk)
+
+    try:
+        mark_appointment_no_show(appointment, actor=request.user)
+    except ValidationError as exc:
+        messages.error(request, "; ".join(exc.messages))
+    else:
+        messages.success(request, "Đã đánh dấu khách hàng vắng mặt.")
+
+    return redirect("appointments:detail", pk=pk)
