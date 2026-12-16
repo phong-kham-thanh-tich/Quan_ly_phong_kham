@@ -3,7 +3,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 
 from . import views
-from .forms import PatientLoginForm, StaffLoginForm
+from .forms import PatientLoginForm
 
 app_name = "accounts"
 
@@ -26,11 +26,7 @@ urlpatterns = [
 
     path(
         "staff-login/",
-        auth_views.LoginView.as_view(
-            template_name="registration/staff_login.html",
-            authentication_form=StaffLoginForm,
-            redirect_authenticated_user=True,
-        ),
+        views.StaffLoginView.as_view(),
         name="staff_login",
     ),
 

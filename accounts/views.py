@@ -6,8 +6,8 @@ from django.shortcuts import redirect, render
 
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.urls import reverse_lazy
-from .forms import PatientRegistrationForm
+from django.urls import reverse, reverse_lazy
+from .forms import PatientRegistrationForm, StaffLoginForm
 from .models import User
 
 
@@ -50,6 +50,23 @@ def register(request):
         "accounts/register.html",
         {"form": form},
     )
+
+
+class StaffLoginView(auth_views.LoginView):
+    """Keep the shared staff login while routing receptionists to their dashboard."""
+
+    template_name = "registration/staff_login.html"
+    authentication_form = StaffLoginForm
+    redirect_authenticated_user = True
+
+    def get_success_url(self):
+        if (
+            self.request.user.role == User.Role.RECEPTIONIST
+            and not self.get_redirect_url()
+        ):
+            return reverse("core:receptionist_dashboard")
+
+        return super().get_success_url()
 
 
 class AccountPasswordChangeView(
