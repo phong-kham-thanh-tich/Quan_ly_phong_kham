@@ -11,8 +11,12 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h3 class="mb-1">Tiếp nhận bệnh nhân & Hàng đợi khám</h3>
-            <p class="text-muted mb-0">Ngày làm việc: <strong>{{ queue_date|date:"d/m/Y" }}</strong></p>
+            <p class="text-muted mb-0">Ngày làm việc: <strong>{{ selected_date|date:"d/m/Y" }}</strong></p>
         </div>
+        <form method="get" class="d-flex gap-2 align-items-center">
+            <input type="date" name="date" class="form-control" value="{{ selected_date|date:'Y-m-d' }}">
+            <button type="submit" class="btn btn-outline-primary">Lọc ngày</button>
+        </form>
     </div>
 
     {% if messages %}
@@ -25,42 +29,47 @@
     {% endif %}
 
     <div class="row g-4">
-        <!-- Cột 1: Danh sách lịch hẹn hợp lệ hôm nay chờ Check-in (EXM-01) -->
+        <!-- Cột 1: Danh sách lịch hẹn đã xác nhận chờ check-in -->
         <div class="col-lg-5">
-            <div class="card shadow-sm h-100">
-                <div class="card-header bg-primary text-white fw-semibold">
-                    Lịch hẹn chờ Check-in hôm nay ({{ pending_appointments|length }})
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold bg-white">
+                    Lịch hẹn đã xác nhận (Chờ check-in)
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0">
                             <thead class="table-light">
                                 <tr>
-                                    <th>Mã hẹn</th>
+                                    <th>Giờ hẹn</th>
                                     <th>Bệnh nhân</th>
                                     <th>Bác sĩ</th>
                                     <th class="text-end">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {% for apt in pending_appointments %}
+                                {% for appt in confirmed_appointments %}
                                 <tr>
-                                    <td>#{{ apt.id }}</td>
-                                    <td>{{ apt.patient }}</td>
-                                    <td>{{ apt.doctor|default:"Chưa phân công" }}</td>
+                                    <td>{{ appt.start_at|date:"H:i" }}</td>
+                                    <td>
+                                        <div class="fw-semibold">{{ appt.patient.full_name }}</div>
+                                        <small class="text-muted">{{ appt.patient.phone }}</small>
+                                    </td>
+                                    <td>{{ appt.doctor.full_name|default:"—" }}</td>
                                     <td class="text-end">
-                                        <form method="post" action="{% url 'examinations:checkin' apt.id %}">
-                                            {% csrf_token %}
-                                            <button type="submit" class="btn btn-sm btn-success">
-                                                Check-in
-                                            </button>
-                                        </form>
+                                        {% if can_checkin %}
+                                            <form method="post" action="{% url 'examinations:checkin' appt.id %}">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-sm btn-primary">Check-in</button>
+                                            </form>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Chỉ xem</span>
+                                        {% endif %}
                                     </td>
                                 </tr>
                                 {% empty %}
                                 <tr>
                                     <td colspan="4" class="text-center text-muted py-4">
-                                        Không có lịch hẹn chờ check-in trong ngày.
+                                        Không còn lịch hẹn CONFIRMED chờ check-in trong ngày.
                                     </td>
                                 </tr>
                                 {% endfor %}
@@ -71,18 +80,18 @@
             </div>
         </div>
 
-        <!-- Cột 2: Hàng đợi bệnh nhân đã Check-in -->
+        <!-- Cột 2: Danh sách hàng đợi khám trong ngày -->
         <div class="col-lg-7">
-            <div class="card shadow-sm h-100">
-                <div class="card-header bg-dark text-white fw-semibold">
-                    Hàng đợi khám trong ngày ({{ examinations_today|length }})
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold bg-white">
+                    Danh sách hàng đợi khám hôm nay
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0">
                             <thead class="table-light">
                                 <tr>
-                                    <th>STT</th>
+                                    <th class="text-center">STT</th>
                                     <th>Bệnh nhân</th>
                                     <th>Bác sĩ</th>
                                     <th>Giờ check-in</th>
@@ -91,21 +100,24 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                {% for exm in examinations_today %}
+                                {% for exm in examinations %}
                                 <tr>
-                                    <td><span class="badge bg-secondary fs-6">#{{ exm.queue_number }}</span></td>
-                                    <td>{{ exm.appointment.patient }}</td>
-                                    <td>{{ exm.appointment.doctor|default:"—" }}</td>
+                                    <td class="text-center fw-bold">#{{ exm.queue_number }}</td>
+                                    <td>
+                                        <div class="fw-semibold">{{ exm.appointment.patient.full_name }}</div>
+                                        <small class="text-muted">Hẹn: {{ exm.appointment.start_at|date:"H:i" }}</small>
+                                    </td>
+                                    <td>{{ exm.appointment.doctor.full_name|default:"—" }}</td>
                                     <td>{{ exm.checked_in_at|date:"H:i" }}</td>
                                     <td>
                                         {% if exm.status == "WAITING" %}
-                                            <span class="badge bg-warning text-dark">Chờ khám</span>
+                                            <span class="badge bg-warning text-dark">{{ exm.get_status_display }}</span>
                                         {% elif exm.status == "IN_PROGRESS" %}
-                                            <span class="badge bg-info text-dark">Đang khám</span>
+                                            <span class="badge bg-info text-dark">{{ exm.get_status_display }}</span>
                                         {% elif exm.status == "COMPLETED" %}
-                                            <span class="badge bg-success">Hoàn tất</span>
+                                            <span class="badge bg-success">{{ exm.get_status_display }}</span>
                                         {% else %}
-                                            <span class="badge bg-danger">Đã hủy</span>
+                                            <span class="badge bg-secondary">{{ exm.get_status_display }}</span>
                                         {% endif %}
                                     </td>
                                     <td class="text-end">

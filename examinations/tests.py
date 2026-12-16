@@ -316,3 +316,162 @@ class ExaminationWorkflowTests(TestCase):
         self.assertIsNone(exam.completed_at)
         self.assertEqual(appt.status, Appointment.Status.IN_PROGRESS)
         self.assertEqual(AppointmentSlot.objects.filter(appointment=appt).count(), 2)
+
+from django.urls import reverse
+
+
+class ExaminationViewAndRoutingTests(TestCase):
+    def setUp(self):
+        self.receptionist_emp = Employee.objects.create(
+            code="NV_VIEW_LT",
+            full_name="Lễ tân Test View",
+            dob=date(1996, 2, 14),
+            gender=Employee.Gender.FEMALE,
+            phone="0981111111",
+            email="view_lt@thanhtich.vn",
+            address="Đà Nẵng",
+            hire_date=date(2024, 1, 1),
+            job_title=Employee.JobTitle.RECEPTIONIST,
+        )
+        self.doctor_emp = Employee.objects.create(
+            code="NV_VIEW_BS",
+            full_name="Bác sĩ Test View",
+            dob=date(1989, 7, 10),
+            gender=Employee.Gender.MALE,
+            phone="0982222222",
+            email="view_bs@thanhtich.vn",
+            address="Đà Nẵng",
+            hire_date=date(2023, 5, 1),
+            job_title=Employee.JobTitle.DOCTOR,
+            specialty="Nha khoa tổng quát",
+            license_no="CCHN-VIEW-01",
+        )
+        self.receptionist_user = User.objects.create_user(
+            login_id="0981111111",
+            password="Password123!",
+            role=User.Role.RECEPTIONIST,
+            employee=self.receptionist_emp,
+        )
+        self.doctor_user = User.objects.create_user(
+            login_id="0982222222",
+            password="Password123!",
+            role=User.Role.DOCTOR,
+            employee=self.doctor_emp,
+        )
+        self.patient_user = User.objects.create_user(
+            login_id="0983333333",
+            password="Password123!",
+            role=User.Role.PATIENT,
+        )
+
+        self.service = Service.objects.create(
+            code="DV_VIEW_01",
+            name="Khám tổng quát",
+            duration_minutes=30,
+            price=Decimal("100000"),
+            status=Service.Status.ACTIVE,
+        )
+        self.today = timezone.localdate()
+        self.schedule = WorkSchedule.objects.create(
+            employee=self.doctor_emp,
+            work_date=self.today,
+            shift="Sáng",
+            start_time=time(8, 0),
+            end_time=time(12, 0),
+        )
+        self.patient = Patient.objects.create(
+            code="BN_VIEW_01",
+            full_name="Nguyễn Văn Bệnh Nhân",
+            dob=date(1992, 11, 20),
+            gender="male",
+            phone="0983333333",
+        )
+        tz = timezone.get_current_timezone()
+        start_dt = timezone.make_aware(datetime.combine(self.today, time(9, 0)), tz)
+        self.appointment = Appointment.objects.create(
+            code="LH_VIEW_01",
+            patient=self.patient,
+            doctor=self.doctor_emp,
+            service=self.service,
+            work_schedule=self.schedule,
+            appointment_type=Appointment.AppointmentType.NEW,
+            source=Appointment.Source.COUNTER,
+            start_at=start_dt,
+            duration_minutes=30,
+            slot_count=1,
+            status=Appointment.Status.CONFIRMED,
+            created_by=self.receptionist_user,
+        )
+        AppointmentSlot.objects.create(
+            appointment=self.appointment,
+            doctor=self.doctor_emp,
+            slot_start=start_dt,
+        )
+
+    def test_patient_user_cannot_access_queue_or_detail_views(self):
+        exam = checkin_appointment(self.appointment.id, user=self.receptionist_user)
+        self.client.force_login(self.patient_user)
+
+        res_queue = self.client.get(reverse("examinations:queue"))
+        self.assertEqual(res_queue.status_code, 403)
+
+        res_detail = self.client.get(reverse("examinations:detail", args=[exam.pk]))
+        self.assertEqual(res_detail.status_code, 403)
+
+    def test_urls_and_ui_workflow_end_to_end(self):
+        # 1. Lễ tân truy cập queue và check-in qua URL
+        self.client.force_login(self.receptionist_user)
+        res_queue = self.client.get(reverse("examinations:queue"))
+        self.assertEqual(res_queue.status_code, 200)
+        self.assertIn("confirmed_appointments", res_queue.context)
+        self.assertIn("examinations", res_queue.context)
+        self.assertIn("selected_date", res_queue.context)
+
+        res_checkin = self.client.post(
+            reverse("examinations:checkin", args=[self.appointment.id])
+        )
+        self.assertEqual(res_checkin.status_code, 302)
+        exam = Examination.objects.get(appointment=self.appointment)
+
+        # 2. Bác sĩ mở phiếu khám, bắt đầu khám, lưu ghi chú, thêm/xóa dịch vụ và hoàn tất
+        self.client.force_login(self.doctor_user)
+        detail_url = reverse("examinations:detail", args=[exam.pk])
+
+        res_detail = self.client.get(detail_url)
+        self.assertEqual(res_detail.status_code, 200)
+
+        self.client.post(detail_url, {"action": "start"})
+        exam.refresh_from_db()
+        self.assertEqual(exam.status, Examination.Status.IN_PROGRESS)
+
+        self.client.post(
+            detail_url,
+            {
+                "action": "save_notes",
+                "symptoms": "Đau răng số 6",
+                "diagnosis": "Viêm tủy răng",
+                "clinical_notes": "Điều trị tủy buổi 1",
+            },
+        )
+        exam.refresh_from_db()
+        self.assertEqual(exam.symptoms, "Đau răng số 6")
+        self.assertEqual(exam.diagnosis, "Viêm tủy răng")
+        self.assertEqual(exam.clinical_notes, "Điều trị tủy buổi 1")
+
+        self.client.post(
+            reverse("examinations:add_service", args=[exam.pk]),
+            {"service_id": self.service.id, "quantity": 1, "tooth_position": "R36"},
+        )
+        self.assertEqual(exam.services.count(), 1)
+        item = exam.services.first()
+
+        self.client.post(
+            reverse("examinations:remove_service", args=[exam.pk, item.id])
+        )
+        self.assertEqual(exam.services.count(), 0)
+
+        self.client.post(reverse("examinations:complete", args=[exam.pk]))
+        exam.refresh_from_db()
+        self.appointment.refresh_from_db()
+        self.assertEqual(exam.status, Examination.Status.COMPLETED)
+        self.assertEqual(self.appointment.status, Appointment.Status.COMPLETED)

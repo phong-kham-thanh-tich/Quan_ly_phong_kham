@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from appointments.models import Appointment
-from clinic.models import Service
+from clinic.models import Employee, Service
 from .models import Examination
 from .services import (
     add_service_to_examination,
@@ -20,8 +20,40 @@ from .services import (
 )
 
 
+def _require_clinical_staff_view(user):
+    """Chỉ nhân viên phòng khám đang làm việc mới được xem hàng đợi và hồ sơ khám."""
+    if user is None or not getattr(user, "is_authenticated", False):
+        raise PermissionDenied("Bạn cần đăng nhập để truy cập chức năng này.")
+
+    if getattr(user, "is_superuser", False) or getattr(user, "is_staff", False):
+        return getattr(user, "employee", None)
+
+    employee = getattr(user, "employee", None)
+    if employee is None and getattr(user, "employee_id", None):
+        employee = Employee.objects.filter(pk=user.employee_id).first()
+
+    if employee is None:
+        raise PermissionDenied("Tài khoản bệnh nhân hoặc chưa liên kết nhân viên không có quyền xem dữ liệu khám.")
+
+    if employee.status != Employee.Status.WORKING:
+        raise PermissionDenied("Nhân viên hiện không ở trạng thái đang làm việc.")
+
+    allowed_titles = {
+        Employee.JobTitle.RECEPTIONIST,
+        Employee.JobTitle.DOCTOR,
+        Employee.JobTitle.MANAGER,
+        Employee.JobTitle.ADMIN,
+    }
+    if employee.job_title not in allowed_titles:
+        raise PermissionDenied("Bạn không có quyền truy cập dữ liệu khám lâm sàng.")
+
+    return employee
+
+
 @login_required
 def queue_view(request):
+    employee = _require_clinical_staff_view(request.user)
+
     date_str = request.GET.get("date")
     if date_str:
         try:
@@ -42,6 +74,19 @@ def queue_view(request):
         .order_by("start_at")
     )
 
+    can_checkin = bool(
+        getattr(request.user, "is_superuser", False)
+        or (
+            employee
+            and employee.job_title
+            in {
+                Employee.JobTitle.RECEPTIONIST,
+                Employee.JobTitle.MANAGER,
+                Employee.JobTitle.ADMIN,
+            }
+        )
+    )
+
     return render(
         request,
         "examinations/queue.html",
@@ -49,6 +94,7 @@ def queue_view(request):
             "selected_date": selected_date,
             "examinations": examinations,
             "confirmed_appointments": confirmed_appointments,
+            "can_checkin": can_checkin,
         },
     )
 
@@ -69,19 +115,9 @@ def checkin_view(request, appointment_id):
 
 
 @login_required
-@require_POST
-def start_examination_view(request, pk):
-    try:
-        start_examination(pk, user=request.user)
-        messages.success(request, "Đã bắt đầu phiên khám.")
-    except (ValidationError, PermissionDenied, ObjectDoesNotExist) as exc:
-        msg = exc.messages[0] if isinstance(exc, ValidationError) and hasattr(exc, "messages") else str(exc)
-        messages.error(request, msg)
-    return redirect("examinations:detail", pk=pk)
-
-
-@login_required
 def examination_detail(request, pk):
+    employee = _require_clinical_staff_view(request.user)
+
     examination = get_object_or_404(
         Examination.objects.select_related(
             "appointment",
@@ -94,7 +130,10 @@ def examination_detail(request, pk):
     if request.method == "POST":
         action = request.POST.get("action")
         try:
-            if action == "save_notes":
+            if action == "start":
+                start_examination(pk, user=request.user)
+                messages.success(request, "Đã bắt đầu phiên khám.")
+            elif action == "save_notes":
                 update_examination_notes(
                     pk,
                     symptoms=request.POST.get("symptoms", ""),
@@ -118,6 +157,13 @@ def examination_detail(request, pk):
             messages.error(request, msg)
         return redirect("examinations:detail", pk=pk)
 
+    is_assigned_doctor = bool(
+        employee
+        and employee.job_title == Employee.JobTitle.DOCTOR
+        and examination.appointment.doctor_id == employee.id
+    )
+    is_locked = examination.status != Examination.Status.IN_PROGRESS or not is_assigned_doctor
+
     available_services = Service.objects.filter(
         status=Service.Status.ACTIVE
     ).order_by("code", "name")
@@ -128,8 +174,29 @@ def examination_detail(request, pk):
         {
             "examination": examination,
             "available_services": available_services,
+            "is_assigned_doctor": is_assigned_doctor,
+            "is_locked": is_locked,
         },
     )
+
+
+@login_required
+@require_POST
+def add_service_view(request, pk):
+    try:
+        add_service_to_examination(
+            pk,
+            service_id=request.POST.get("service_id"),
+            quantity=int(request.POST.get("quantity") or 1),
+            tooth_position=request.POST.get("tooth_position", ""),
+            notes=request.POST.get("notes", ""),
+            user=request.user,
+        )
+        messages.success(request, "Đã thêm dịch vụ vào phiếu khám.")
+    except (ValidationError, PermissionDenied, ObjectDoesNotExist, ValueError) as exc:
+        msg = exc.messages[0] if isinstance(exc, ValidationError) and hasattr(exc, "messages") else str(exc)
+        messages.error(request, msg)
+    return redirect("examinations:detail", pk=pk)
 
 
 @login_required
