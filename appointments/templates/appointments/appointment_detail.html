@@ -323,12 +323,63 @@
                 </div>
             </div>
 
-            <div class="appointment-detail-actions">
-                <a class="appointment-detail-button secondary"
-                   href="{% url 'appointments:index' %}">
-                    Quay lại
-                </a>
-            </div>
+
+<div class="appointment-detail-actions">
+
+    {# 1. Nhân viên xác nhận lịch đang chờ #}
+    {% if can_manage_appointment and appointment.status == "PENDING" %}
+        <form method="post"
+              action="{% url 'appointments:confirm' appointment.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="appointment-detail-button">
+                Xác nhận lịch
+            </button>
+        </form>
+    {% endif %}
+
+    {# 2. Bệnh nhân hoặc nhân viên hủy lịch #}
+    {% if can_cancel_appointment %}
+        {% if appointment.status == "PENDING" or appointment.status == "CONFIRMED" %}
+            <form method="post"
+                  action="{% url 'appointments:cancel' appointment.pk %}">
+                {% csrf_token %}
+
+                <label for="cancel_reason">Lý do hủy lịch</label>
+                <textarea
+                    id="cancel_reason"
+                    name="cancel_reason"
+                    required
+                    rows="2"
+                    placeholder="Nhập lý do hủy lịch..."
+                ></textarea>
+
+                <button type="submit"
+                        class="appointment-detail-button secondary">
+                    Hủy lịch
+                </button>
+            </form>
+        {% endif %}
+    {% endif %}
+
+    {# 3. Nhân viên đánh dấu bệnh nhân vắng mặt #}
+    {% if can_manage_appointment and appointment.status == "CONFIRMED" %}
+        <form method="post"
+              action="{% url 'appointments:no_show' appointment.pk %}">
+            {% csrf_token %}
+            <button type="submit"
+                    class="appointment-detail-button secondary">
+                Đánh dấu vắng mặt
+            </button>
+        </form>
+    {% endif %}
+
+    {# 4. Quay lại #}
+    <a class="appointment-detail-button secondary"
+       href="{% url 'appointments:index' %}">
+        Quay lại
+    </a>
+
+</div>
 
         </section>
     </div>

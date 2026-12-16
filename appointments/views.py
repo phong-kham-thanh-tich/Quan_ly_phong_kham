@@ -262,6 +262,11 @@ def detail(request, pk):
         "appointments/appointment_detail.html",
         {
             "appointment": appointment,
+            "can_manage_appointment": request.user.role in STAFF_BOOKING_ROLES,
+            "can_cancel_appointment": (
+                request.user.role in STAFF_BOOKING_ROLES
+                or request.user.role == User.Role.PATIENT
+            ),
         },
     )
 
