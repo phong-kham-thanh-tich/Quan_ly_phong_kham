@@ -70,9 +70,7 @@ def examination_detail(request, pk):
             messages.error(request, exc.message)
         return redirect("examinations:detail", pk=examination.pk)
 
-    available_services = Service.objects.all().order_by("id")
-    if hasattr(Service, "is_active"):
-        available_services = available_services.filter(is_active=True)
+    available_services = Service.objects.filter(status="ACTIVE").order_by("code", "name")
 
     total_amount = (
         examination.services.aggregate(total=Sum(F("quantity") * F("unit_price")))["total"]

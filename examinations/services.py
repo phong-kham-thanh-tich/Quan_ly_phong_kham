@@ -202,8 +202,8 @@ def add_service_to_examination(examination_id, service_id, quantity=1, tooth_pos
         raise ValidationError("Số lượng dịch vụ phải lớn hơn hoặc bằng 1.")
 
     service = Service.objects.get(pk=service_id)
-    if hasattr(service, "is_active") and not service.is_active:
-        raise ValidationError("Dịch vụ này hiện đang ngừng cung cấp.")
+    if getattr(service, "status", "ACTIVE") != "ACTIVE":
+        raise ValidationError("Dịch vụ này hiện đang ngừng sử dụng.")
 
     # Chụp đơn giá hiện hành từ Service của N5
     snapshot_price = None
