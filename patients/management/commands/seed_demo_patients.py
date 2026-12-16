@@ -76,8 +76,13 @@ class Command(BaseCommand):
                 "Không sử dụng mật khẩu này trên production."
             )
         )
-        self.stdout.write(f"Login ID: {DEMO_LOGIN_ID}")
-        self.stdout.write(f"Password: {DEMO_PASSWORD}")
+        if user_created:
+            self.stdout.write(f"Login ID: {DEMO_LOGIN_ID}")
+            self.stdout.write(f"Password khởi tạo: {DEMO_PASSWORD}")
+        else:
+            self.stdout.write(
+                "Tài khoản đã tồn tại. Mật khẩu hiện tại được giữ nguyên."
+            )
 
     def get_or_create_demo_user(self):
         user = User.objects.filter(
