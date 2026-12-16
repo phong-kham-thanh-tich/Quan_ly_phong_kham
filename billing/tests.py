@@ -125,3 +125,46 @@ class BillingAndReportsTestCase(TestCase):
         self.assertEqual(report["total_invoices"], 1)
         self.assertEqual(report["net_revenue"], Decimal("100000"))
         self.assertEqual(len(report["service_summary"]), 1)
+    def test_7_locked_cashier_cannot_create_or_pay_invoice(self):
+        self.exam.status = "COMPLETED"
+        self.exam.save()
+        inv = create_invoice(self.exam, self.cashier)
+        self.cashier.status = User.Status.LOCKED
+        self.cashier.save()
+        with self.assertRaises(PermissionDenied):
+            pay(inv, Payment.Method.CASH, self.cashier)
+        with self.assertRaises(PermissionDenied):
+            create_invoice(self.exam, self.cashier)
+
+    def test_8_cannot_pay_invoice_twice(self):
+        self.exam.status = "COMPLETED"
+        self.exam.save()
+        inv = create_invoice(self.exam, self.cashier)
+        pay(inv, Payment.Method.CASH, self.cashier)
+        with self.assertRaises(ValidationError):
+            pay(inv, Payment.Method.CASH, self.cashier)
+        self.assertEqual(inv.payments.filter(type=Payment.Type.PAYMENT).count(), 1)
+
+    def test_9_invalid_discount_is_rejected(self):
+        self.exam.status = "COMPLETED"
+        self.exam.save()
+        inv = create_invoice(self.exam, self.cashier)
+        with self.assertRaises(ValidationError):
+            apply_discount(inv, Decimal("10000"), "", self.manager)
+        with self.assertRaises(ValidationError):
+            apply_discount(inv, Decimal("200000"), "Giảm quá tổng", self.manager)
+
+    def test_10_non_cashier_cannot_record_payment(self):
+        self.exam.status = "COMPLETED"
+        self.exam.save()
+        inv = create_invoice(self.exam, self.cashier)
+        with self.assertRaises(PermissionDenied):
+            pay(inv, Payment.Method.CASH, self.manager)
+    def test_11_invalid_payment_method_is_rejected(self):
+        self.exam.status = "COMPLETED"
+        self.exam.save()
+        inv = create_invoice(self.exam, self.cashier)
+        with self.assertRaises(ValidationError):
+            pay(inv, "bitcoin", self.cashier)
+        self.assertEqual(inv.payments.count(), 0)
+

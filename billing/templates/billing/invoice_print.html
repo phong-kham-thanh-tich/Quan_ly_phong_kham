@@ -71,9 +71,27 @@
     </tfoot>
   </table>
 
+  {% if payments %}
+  <h4>Lịch sử giao dịch</h4>
+  <table>
+    <thead><tr><th>Thời gian</th><th>Loại giao dịch</th><th>Phương thức</th><th>Người thực hiện</th><th class="right">Số tiền</th></tr></thead>
+    <tbody>
+      {% for payment in payments %}
+      <tr>
+        <td>{{ payment.paid_at|date:"d/m/Y H:i" }}</td>
+        <td>{{ payment.get_type_display }}</td>
+        <td>{{ payment.get_method_display }}</td>
+        <td>{{ payment.received_by }}</td>
+        <td class="right">{{ payment.amount|floatformat:0 }} VNĐ</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
   <div style="display:flex; justify-content:space-between; margin-top:40px;">
     <div><strong>Bệnh nhân</strong><br><em>(Ký, ghi rõ họ tên)</em></div>
-    <div><strong>Thu ngân lập phiếu</strong><br>{{ invoice.created_by }}</div>
+    <div><strong>Người lập hóa đơn</strong><br>{{ invoice.created_by }}</div>
   </div>
 </body>
 </html>

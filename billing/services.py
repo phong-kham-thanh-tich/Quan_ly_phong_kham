@@ -9,6 +9,11 @@ ACTIVE = ["UNPAID", "PAID"]
 
 
 def require(user, *roles):
+    """Enforce authentication, active account status, and role at service level."""
+    if not getattr(user, "is_authenticated", False):
+        raise PermissionDenied("Bạn cần đăng nhập để thực hiện thao tác này.")
+    if not getattr(user, "is_active", False) or getattr(user, "status", None) != "active":
+        raise PermissionDenied("Tài khoản đã bị khóa hoặc không còn hoạt động.")
     if getattr(user, "role", None) not in roles:
         raise PermissionDenied("Bạn không có quyền thực hiện thao tác này.")
 
@@ -74,6 +79,8 @@ def add_item(invoice, service, quantity, user, tooth_codes=""):
         raise ValidationError("Chỉ thêm dịch vụ được khi hóa đơn đang chờ thanh toán.")
     if int(quantity) <= 0:
         raise ValidationError("Số lượng dịch vụ phải lớn hơn 0.")
+    if service.price is None or Decimal(str(service.price)) < 0:
+        raise ValidationError("Đơn giá dịch vụ không hợp lệ.")
 
     invoice.items.create(
         service=service,
@@ -115,6 +122,8 @@ def apply_discount(invoice, discount_amount, discount_reason, user):
 def pay(invoice, method, user, reference_no="", note=""):
     require(user, "cashier")
     invoice = _lock(invoice)
+    if method not in Payment.Method.values:
+        raise ValidationError("Phương thức thanh toán không hợp lệ.")
     validate_payment_p1(invoice.status, invoice.total, invoice.total, user.role)
 
     payment = Payment.objects.create(
