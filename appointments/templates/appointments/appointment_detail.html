@@ -5,144 +5,401 @@
 {% block content %}
 <style>
     .appointment-detail-page {
-        padding: 40px 16px 64px;
-        background: #f7f9fc;
+        --detail-ink: #123332;
+        --detail-deep: #0b2625;
+        --detail-teal: #166a67;
+        --detail-teal-soft: #dcecea;
+        --detail-gold: #c8a24e;
+        --detail-gold-soft: #f4ead6;
+        --detail-cream: #faf7f1;
+        --detail-muted: #5f6e6d;
+        --detail-line: #e9e1d3;
+
         min-height: 70vh;
+        padding: 138px 0 88px;
+        color: var(--detail-ink);
+        background:
+            radial-gradient(circle at 95% 0, rgba(220, 236, 234, .8), transparent 25rem),
+            var(--detail-cream);
+        font-family: "Be Vietnam Pro", sans-serif;
+        line-height: 1.65;
+    }
+
+    .appointment-detail-page,
+    .appointment-detail-page * {
+        box-sizing: border-box;
     }
 
     .appointment-detail-container {
-        max-width: 960px;
-        margin: 0 auto;
+        width: min(1040px, 92%);
+        margin-inline: auto;
     }
 
     .appointment-detail-header {
-        margin-bottom: 24px;
+        max-width: 720px;
+        margin: 0 auto 30px;
+        text-align: center;
+    }
+
+    .appointment-detail-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 11px;
+        color: var(--detail-teal);
+        font-size: .72rem;
+        font-weight: 700;
+        letter-spacing: 2.5px;
+    }
+
+    .appointment-detail-eyebrow::before,
+    .appointment-detail-eyebrow::after {
+        width: 25px;
+        height: 1px;
+        background: var(--detail-gold);
+        content: "";
     }
 
     .appointment-detail-header h1 {
-        color: #183b56;
-        font-size: 28px;
-        margin: 8px 0;
+        margin: 12px 0 9px;
+        color: var(--detail-ink);
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: clamp(2rem, 4vw, 2.8rem);
+        font-weight: 600;
+        line-height: 1.2;
     }
 
     .appointment-detail-header p {
-        color: #64748b;
         margin: 0;
+        color: var(--detail-muted);
+        font-size: .92rem;
     }
 
     .appointment-detail-card {
-        background: #fff;
-        border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        padding: 28px;
-        box-shadow: 0 8px 24px rgba(15, 23, 42, .05);
+        padding: clamp(20px, 4vw, 36px);
+        border: 1px solid var(--detail-line);
+        border-radius: 24px;
+        background: rgba(255, 255, 255, .97);
+        box-shadow: 0 14px 36px rgba(11, 38, 37, .08);
     }
 
     .appointment-detail-top {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        gap: 16px;
+        gap: 18px;
         flex-wrap: wrap;
-        padding-bottom: 20px;
-        border-bottom: 1px solid #e2e8f0;
+        padding-bottom: 22px;
+        border-bottom: 1px solid var(--detail-line);
+    }
+
+    .appointment-detail-code-wrap {
+        min-width: 0;
     }
 
     .appointment-detail-code {
-        color: #183b56;
-        font-size: 20px;
+        margin-top: 4px;
+        color: var(--detail-ink);
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: clamp(1.25rem, 3vw, 1.55rem);
         font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    .appointment-detail-overline {
+        display: block;
+        color: var(--detail-muted);
+        font-size: .68rem;
+        font-weight: 700;
+        letter-spacing: 1.5px;
     }
 
     .appointment-detail-status {
-        display: inline-block;
-        padding: 7px 13px;
-        border-radius: 20px;
-        background: #e0f2fe;
-        color: #075985;
-        font-size: 13px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex: none;
+        padding: 8px 14px;
+        border: 1px solid #c8e1dc;
+        border-radius: 999px;
+        color: var(--detail-teal);
+        background: #f1f9f7;
+        font-size: .77rem;
         font-weight: 700;
+    }
+
+    .appointment-detail-status::before {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--detail-gold);
+        content: "";
+    }
+
+    .appointment-detail-card-heading {
+        margin: 24px 0 0;
+        color: var(--detail-ink);
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: 1.45rem;
+        font-weight: 600;
     }
 
     .appointment-detail-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 22px;
-        padding-top: 24px;
+        gap: 13px;
+        padding-top: 18px;
     }
 
     .appointment-detail-item {
         min-width: 0;
+        padding: 15px 17px;
+        border: 1px solid #f0eadd;
+        border-radius: 14px;
+        background: #fdfbf7;
     }
 
     .appointment-detail-item.full {
         grid-column: 1 / -1;
     }
 
+    .appointment-detail-item--primary {
+        border-color: #d9e9e5;
+        background: #f5faf8;
+    }
+
     .appointment-detail-label {
         display: block;
-        color: #64748b;
-        font-size: 13px;
-        margin-bottom: 6px;
+        margin-bottom: 5px;
+        color: var(--detail-muted);
+        font-size: .73rem;
+        font-weight: 600;
     }
 
     .appointment-detail-value {
-        color: #1e293b;
-        font-size: 15px;
+        color: var(--detail-ink);
+        font-size: .88rem;
         font-weight: 600;
         overflow-wrap: anywhere;
     }
 
+    .appointment-detail-value a {
+        color: var(--detail-teal);
+        text-decoration: underline;
+        text-decoration-color: rgba(22, 106, 103, .35);
+        text-underline-offset: 3px;
+    }
+
     .appointment-detail-section {
-        margin-top: 28px;
-        padding-top: 22px;
-        border-top: 1px solid #e2e8f0;
+        margin-top: 30px;
+        padding-top: 25px;
+        border-top: 1px solid var(--detail-line);
     }
 
     .appointment-detail-section h2 {
-        color: #183b56;
-        font-size: 18px;
-        margin: 0 0 18px;
+        margin: 0;
+        color: var(--detail-ink);
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: 1.4rem;
+        font-weight: 600;
     }
 
     .appointment-detail-actions {
+        margin-top: 30px;
+        padding-top: 25px;
+        border-top: 1px solid var(--detail-line);
+    }
+
+    .appointment-detail-actions-heading {
+        margin: 0 0 16px;
+        color: var(--detail-ink);
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: 1.4rem;
+        font-weight: 600;
+    }
+
+    .appointment-detail-action-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .appointment-detail-action-card {
+        min-width: 0;
         display: flex;
-        gap: 12px;
-        margin-top: 28px;
-        flex-wrap: wrap;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 20px;
+        border: 1px solid var(--detail-line);
+        border-radius: 17px;
+        background: #fffdfa;
+    }
+
+    .appointment-detail-action-card h3 {
+        margin: 0 0 5px;
+        color: var(--detail-ink);
+        font-size: .93rem;
+        font-weight: 700;
+    }
+
+    .appointment-detail-action-card p {
+        margin: 0 0 15px;
+        color: var(--detail-muted);
+        font-size: .77rem;
+    }
+
+    .appointment-detail-action-card form {
+        width: 100%;
+        margin: 0;
+    }
+
+    .appointment-detail-cancel-form label {
+        display: block;
+        margin-bottom: 7px;
+        color: var(--detail-ink);
+        font-size: .8rem;
+        font-weight: 700;
+    }
+
+    .appointment-detail-cancel-form textarea {
+        display: block;
+        width: 100%;
+        min-height: 100px;
+        margin-bottom: 12px;
+        padding: 11px 13px;
+        border: 1px solid #d8dfda;
+        border-radius: 11px;
+        color: var(--detail-ink);
+        background: #fff;
+        font: inherit;
+        font-size: .84rem;
+        resize: vertical;
+    }
+
+    .appointment-detail-cancel-form textarea:focus {
+        border-color: var(--detail-teal);
+        outline: 3px solid rgba(22, 106, 103, .14);
     }
 
     .appointment-detail-button {
-        display: inline-block;
+        min-height: 46px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
         padding: 11px 18px;
-        border-radius: 9px;
+        border: 1px solid transparent;
+        border-radius: 999px;
         text-decoration: none;
+        text-align: center;
+        font: inherit;
+        font-size: .82rem;
         font-weight: 600;
-        background: #0f766e;
-        color: #fff;
+        cursor: pointer;
+        transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
     }
 
-    .appointment-detail-button.secondary {
-        background: #e2e8f0;
-        color: #334155;
+    .appointment-detail-button:hover {
+        transform: translateY(-1px);
+    }
+
+    .appointment-detail-button--primary {
+        color: #fff;
+        background: var(--detail-teal);
+        box-shadow: 0 7px 17px rgba(22, 106, 103, .16);
+    }
+
+    .appointment-detail-button--primary:hover {
+        background: var(--detail-deep);
+    }
+
+    .appointment-detail-button--secondary {
+        border-color: #cbd9d5;
+        color: var(--detail-teal);
+        background: #fff;
+    }
+
+    .appointment-detail-button--secondary:hover {
+        background: #f3f9f7;
+    }
+
+    .appointment-detail-button--danger {
+        color: #8f3d35;
+        background: #fbefeb;
+        border-color: #f0d9d2;
+    }
+
+    .appointment-detail-button--danger:hover {
+        background: #f7e5df;
+    }
+
+    .appointment-detail-action-card--back {
+        justify-content: center;
+        border-color: #eadfca;
+        background: #fcf8ef;
+    }
+
+    .appointment-detail-action-card--back .appointment-detail-button {
+        width: 100%;
+    }
+
+    .appointment-detail-page a:focus-visible,
+    .appointment-detail-page button:focus-visible,
+    .appointment-detail-page textarea:focus-visible {
+        outline: 3px solid rgba(22, 106, 103, .45);
+        outline-offset: 3px;
     }
 
     @media (max-width: 640px) {
         .appointment-detail-page {
-            padding: 24px 12px 40px;
+            padding: 112px 0 62px;
+        }
+
+        .appointment-detail-header {
+            margin-bottom: 22px;
+            text-align: left;
+        }
+
+        .appointment-detail-header p {
+            font-size: .86rem;
         }
 
         .appointment-detail-card {
             padding: 20px 16px;
+            border-radius: 20px;
         }
 
         .appointment-detail-grid {
             grid-template-columns: 1fr;
-            gap: 18px;
+            gap: 10px;
         }
 
         .appointment-detail-item.full {
             grid-column: auto;
+        }
+
+        .appointment-detail-action-grid {
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .appointment-detail-action-card {
+            padding: 17px;
+        }
+
+        .appointment-detail-action-card .appointment-detail-button {
+            width: 100%;
+        }
+    }
+
+    @media (max-width: 380px) {
+        .appointment-detail-eyebrow {
+            font-size: .63rem;
+            letter-spacing: 1.8px;
+        }
+
+        .appointment-detail-top {
+            align-items: flex-start;
+            flex-direction: column;
         }
     }
 </style>
@@ -151,6 +408,7 @@
     <div class="appointment-detail-container">
 
         <div class="appointment-detail-header">
+            <span class="appointment-detail-eyebrow">NHA KHOA THÀNH TÍCH</span>
             <h1>Chi tiết lịch hẹn</h1>
             <p>Thông tin chi tiết về lịch hẹn tại phòng khám.</p>
         </div>
@@ -158,8 +416,9 @@
         <section class="appointment-detail-card">
 
             <div class="appointment-detail-top">
-                <div class="appointment-detail-code">
-                    Mã lịch hẹn: {{ appointment.code }}
+                <div class="appointment-detail-code-wrap">
+                    <span class="appointment-detail-overline">MÃ LỊCH HẸN</span>
+                    <div class="appointment-detail-code">{{ appointment.code }}</div>
                 </div>
 
                 <span class="appointment-detail-status">
@@ -167,22 +426,24 @@
                 </span>
             </div>
 
+            <h2 class="appointment-detail-card-heading">Thông tin lịch hẹn</h2>
+
             <div class="appointment-detail-grid">
-                <div class="appointment-detail-item">
+                <div class="appointment-detail-item appointment-detail-item--primary">
                     <span class="appointment-detail-label">Bệnh nhân</span>
                     <div class="appointment-detail-value">
                         {{ appointment.patient }}
                     </div>
                 </div>
 
-                <div class="appointment-detail-item">
+                <div class="appointment-detail-item appointment-detail-item--primary">
                     <span class="appointment-detail-label">Bác sĩ</span>
                     <div class="appointment-detail-value">
                         {{ appointment.doctor }}
                     </div>
                 </div>
 
-                <div class="appointment-detail-item">
+                <div class="appointment-detail-item appointment-detail-item--primary">
                     <span class="appointment-detail-label">Dịch vụ</span>
                     <div class="appointment-detail-value">
                         {{ appointment.service }}
@@ -324,62 +585,80 @@
             </div>
 
 
-<div class="appointment-detail-actions">
+            <section class="appointment-detail-actions" aria-labelledby="appointment-actions-title">
+                <h2 class="appointment-detail-actions-heading" id="appointment-actions-title">Thao tác lịch hẹn</h2>
+                <div class="appointment-detail-action-grid">
+                    {# 1. Nhân viên xác nhận lịch đang chờ #}
+                    {% if can_manage_appointment and appointment.status == "PENDING" %}
+                        <article class="appointment-detail-action-card">
+                            <h3>Xác nhận lịch</h3>
+                            <p>Xác nhận thời gian hẹn với bệnh nhân.</p>
+                            <form method="post"
+                                  action="{% url 'appointments:confirm' appointment.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="appointment-detail-button appointment-detail-button--primary">
+                                    Xác nhận lịch
+                                </button>
+                            </form>
+                        </article>
+                    {% endif %}
 
-    {# 1. Nhân viên xác nhận lịch đang chờ #}
-    {% if can_manage_appointment and appointment.status == "PENDING" %}
-        <form method="post"
-              action="{% url 'appointments:confirm' appointment.pk %}">
-            {% csrf_token %}
-            <button type="submit" class="appointment-detail-button">
-                Xác nhận lịch
-            </button>
-        </form>
-    {% endif %}
+                    {# 2. Bệnh nhân hoặc nhân viên hủy lịch #}
+                    {% if can_cancel_appointment %}
+                        {% if appointment.status == "PENDING" or appointment.status == "CONFIRMED" %}
+                            <article class="appointment-detail-action-card">
+                                <h3>Hủy lịch hẹn</h3>
+                                <p>Vui lòng nhập lý do để hoàn tất yêu cầu hủy.</p>
+                                <form method="post"
+                                      action="{% url 'appointments:cancel' appointment.pk %}"
+                                      class="appointment-detail-cancel-form">
+                                    {% csrf_token %}
 
-    {# 2. Bệnh nhân hoặc nhân viên hủy lịch #}
-    {% if can_cancel_appointment %}
-        {% if appointment.status == "PENDING" or appointment.status == "CONFIRMED" %}
-            <form method="post"
-                  action="{% url 'appointments:cancel' appointment.pk %}">
-                {% csrf_token %}
+                                    <label for="cancel_reason">Lý do hủy lịch</label>
+                                    <textarea
+                                        id="cancel_reason"
+                                        name="cancel_reason"
+                                        required
+                                        rows="2"
+                                        placeholder="Nhập lý do hủy lịch..."
+                                    ></textarea>
 
-                <label for="cancel_reason">Lý do hủy lịch</label>
-                <textarea
-                    id="cancel_reason"
-                    name="cancel_reason"
-                    required
-                    rows="2"
-                    placeholder="Nhập lý do hủy lịch..."
-                ></textarea>
+                                    <button type="submit"
+                                            class="appointment-detail-button appointment-detail-button--danger">
+                                        Hủy lịch
+                                    </button>
+                                </form>
+                            </article>
+                        {% endif %}
+                    {% endif %}
 
-                <button type="submit"
-                        class="appointment-detail-button secondary">
-                    Hủy lịch
-                </button>
-            </form>
-        {% endif %}
-    {% endif %}
+                    {# 3. Nhân viên đánh dấu bệnh nhân vắng mặt #}
+                    {% if can_manage_appointment and appointment.status == "CONFIRMED" %}
+                        <article class="appointment-detail-action-card">
+                            <h3>Ghi nhận vắng mặt</h3>
+                            <p>Dùng thao tác này khi bệnh nhân không đến lịch hẹn.</p>
+                            <form method="post"
+                                  action="{% url 'appointments:no_show' appointment.pk %}">
+                                {% csrf_token %}
+                                <button type="submit"
+                                        class="appointment-detail-button appointment-detail-button--secondary">
+                                    Đánh dấu vắng mặt
+                                </button>
+                            </form>
+                        </article>
+                    {% endif %}
 
-    {# 3. Nhân viên đánh dấu bệnh nhân vắng mặt #}
-    {% if can_manage_appointment and appointment.status == "CONFIRMED" %}
-        <form method="post"
-              action="{% url 'appointments:no_show' appointment.pk %}">
-            {% csrf_token %}
-            <button type="submit"
-                    class="appointment-detail-button secondary">
-                Đánh dấu vắng mặt
-            </button>
-        </form>
-    {% endif %}
-
-    {# 4. Quay lại #}
-    <a class="appointment-detail-button secondary"
-       href="{% url 'appointments:index' %}">
-        Quay lại
-    </a>
-
-</div>
+                    {# 4. Quay lại #}
+                    <div class="appointment-detail-action-card appointment-detail-action-card--back">
+                        <h3>Quay lại danh sách</h3>
+                        <p>Trở về trang lịch hẹn.</p>
+                        <a class="appointment-detail-button appointment-detail-button--secondary"
+                           href="{% url 'appointments:index' %}">
+                            Quay lại
+                        </a>
+                    </div>
+                </div>
+            </section>
 
         </section>
     </div>
