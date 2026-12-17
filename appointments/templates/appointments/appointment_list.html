@@ -1,0 +1,322 @@
+
+{% extends "public_base.html" %}
+{% load static %}
+
+{% block title %}
+    {% if list_scope == "patient" %}
+        Lịch hẹn của tôi | Nha khoa Thành Tích
+    {% else %}
+        Quản lý lịch hẹn | Nha khoa Thành Tích
+    {% endif %}
+{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'appointments/css/appointments.css' %}">
+<style>
+    .appointment-list-page {
+        padding: 138px 0 80px;
+        min-height: 65vh;
+        color: #123332;
+        background: #faf7f1;
+        font-family: "Be Vietnam Pro", sans-serif;
+    }
+
+    .appointment-list-page * { box-sizing: border-box; }
+
+    .appointment-list-panel {
+        padding: clamp(18px, 3vw, 32px);
+        border: 1px solid #e9e1d3;
+        border-radius: 20px;
+        background: #fff;
+        box-shadow: 0 12px 32px rgba(11, 38, 37, .07);
+    }
+
+    .appointment-list-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 22px;
+    }
+
+    .appointment-list-filter {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        gap: 12px;
+    }
+
+    .appointment-list-filter label {
+        display: grid;
+        gap: 6px;
+        color: #123332;
+        font-size: .8rem;
+        font-weight: 700;
+    }
+
+    .appointment-list-filter input,
+    .appointment-list-filter select {
+        min-height: 42px;
+        padding: 8px 11px;
+        border: 1px solid #cfd9d4;
+        border-radius: 9px;
+        color: #123332;
+        background: #fff;
+        font: inherit;
+        font-size: .85rem;
+    }
+
+    .appointment-list-filter button,
+    .appointment-list-reset,
+    .appointment-list-detail {
+        display: inline-flex;
+        min-height: 42px;
+        align-items: center;
+        justify-content: center;
+        padding: 9px 15px;
+        border: 1px solid #cbd9d5;
+        border-radius: 999px;
+        color: #166a67;
+        background: #fff;
+        font: inherit;
+        font-size: .8rem;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .appointment-list-filter button {
+        border-color: #166a67;
+        color: #fff;
+        background: #166a67;
+    }
+
+    .appointment-list-table-wrap { overflow-x: auto; }
+
+    .appointment-list-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: .84rem;
+        text-align: left;
+    }
+
+    .appointment-list-table th,
+    .appointment-list-table td {
+        padding: 14px 12px;
+        border-bottom: 1px solid #eee9df;
+        vertical-align: middle;
+    }
+
+    .appointment-list-table th {
+        color: #536764;
+        background: #f7faf8;
+        font-size: .75rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .appointment-list-table td { color: #304643; }
+
+    .appointment-list-code {
+        color: #166a67;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    .appointment-list-subtext {
+        display: block;
+        margin-top: 4px;
+        color: #71807d;
+        font-size: .74rem;
+    }
+
+    .appointment-status {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 999px;
+        color: #425653;
+        background: #edf1ef;
+        font-size: .72rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .appointment-status--pending {
+        color: #805d19;
+        background: #fff3d6;
+    }
+
+    .appointment-status--confirmed {
+        color: #17635b;
+        background: #dff2ec;
+    }
+
+    .appointment-status--completed {
+        color: #285d38;
+        background: #e4f2e5;
+    }
+
+    .appointment-status--cancelled,
+    .appointment-status--no-show {
+        color: #913c3c;
+        background: #fbe8e6;
+    }
+
+    .appointment-list-empty {
+        padding: 38px 18px;
+        color: #657570;
+        text-align: center;
+    }
+
+    .appointment-list-empty h2 {
+        margin: 0 0 8px;
+        color: #123332;
+        font-size: 1.15rem;
+    }
+
+    .appointment-list-empty p {
+        margin: 0;
+        font-size: .88rem;
+    }
+
+    .appointment-list-top-link {
+        display: inline-block;
+        margin-top: 20px;
+        color: #166a67;
+        font-size: .85rem;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    @media (max-width: 650px) {
+        .appointment-list-page { padding: 112px 0 55px; }
+        .appointment-list-page .appointments-container { width: 92%; }
+        .appointment-list-toolbar { align-items: stretch; }
+        .appointment-list-filter { align-items: stretch; flex-direction: column; }
+        .appointment-list-filter label,
+        .appointment-list-filter input,
+        .appointment-list-filter select,
+        .appointment-list-filter button { width: 100%; }
+        .appointment-list-table { min-width: 760px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="appointments-services appointment-list-page">
+    <div class="appointments-container">
+        <header class="appointments-services-intro">
+            <span class="appointments-eyebrow">NHA KHOA THÀNH TÍCH</span>
+
+            {% if list_scope == "patient" %}
+                <h1>Lịch hẹn của tôi</h1>
+                <p>Theo dõi các lịch hẹn gắn với hồ sơ bệnh nhân của bạn.</p>
+            {% else %}
+                <h1>Quản lý lịch hẹn</h1>
+                <p>Tra cứu và theo dõi lịch hẹn tại phòng khám.</p>
+            {% endif %}
+        </header>
+
+        <div class="appointment-list-panel">
+            {% if list_scope == "staff" %}
+                <form method="get" class="appointment-list-toolbar">
+                    <div class="appointment-list-filter">
+                        <label>
+                            Ngày khám
+                            <input type="date" name="date" value="{{ selected_date }}">
+                        </label>
+
+                        <label>
+                            Trạng thái
+                            <select name="status">
+                                <option value="">Tất cả trạng thái</option>
+                                {% for value, label in status_choices %}
+                                    <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </label>
+
+                        <button type="submit">Lọc lịch hẹn</button>
+                        <a class="appointment-list-reset" href="{% url 'appointments:staff_list' %}">Xóa bộ lọc</a>
+                    </div>
+                </form>
+            {% endif %}
+
+            {% if appointments %}
+                <div class="appointment-list-table-wrap">
+                    <table class="appointment-list-table">
+                        <thead>
+                            <tr>
+                                <th>Mã lịch</th>
+                                {% if list_scope == "staff" %}
+                                    <th>Bệnh nhân</th>
+                                {% endif %}
+                                <th>Bác sĩ</th>
+                                <th>Dịch vụ</th>
+                                <th>Thời gian</th>
+                                <th>Trạng thái</th>
+                                <th>Chi tiết</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for appointment in appointments %}
+                                <tr>
+                                    <td>
+                                        <span class="appointment-list-code">{{ appointment.code }}</span>
+                                        <span class="appointment-list-subtext">{{ appointment.get_appointment_type_display }}</span>
+                                    </td>
+
+                                    {% if list_scope == "staff" %}
+                                        <td>{{ appointment.patient }}</td>
+                                    {% endif %}
+
+                                    <td>{{ appointment.doctor }}</td>
+                                    <td>{{ appointment.service }}</td>
+                                    <td>
+                                        {{ appointment.start_at|date:"H:i" }}
+                                        <span class="appointment-list-subtext">{{ appointment.start_at|date:"d/m/Y" }}</span>
+                                        <span class="appointment-list-subtext">{{ appointment.duration_minutes }} phút</span>
+                                    </td>
+                                    <td>
+                                        {% with status=appointment.status %}
+                                            <span class="appointment-status
+                                                {% if status == 'PENDING' %}appointment-status--pending
+                                                {% elif status == 'CONFIRMED' or status == 'CHECKED_IN' or status == 'IN_PROGRESS' %}appointment-status--confirmed
+                                                {% elif status == 'COMPLETED' %}appointment-status--completed
+                                                {% elif status == 'CANCELLED' %}appointment-status--cancelled
+                                                {% elif status == 'NO_SHOW' %}appointment-status--no-show
+                                                {% endif %}">
+                                                {{ appointment.get_status_display }}
+                                            </span>
+                                        {% endwith %}
+                                    </td>
+                                    <td>
+                                        <a class="appointment-list-detail" href="{% url 'appointments:detail' pk=appointment.pk %}">
+                                            Xem
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="appointment-list-empty" role="status">
+                    <h2>Chưa có lịch hẹn</h2>
+                    {% if list_scope == "patient" %}
+                        <p>Bạn chưa có lịch hẹn nào được ghi nhận.</p>
+                        <a class="appointment-list-top-link" href="{% url 'appointments:index' %}">
+                            Xem dịch vụ và đặt lịch
+                        </a>
+                    {% else %}
+                        <p>Không tìm thấy lịch hẹn phù hợp với điều kiện tra cứu.</p>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,387 @@
+
+{% extends "public_base.html" %}
+{% load static %}
+
+{% block content %}
+<style>
+    .appointment-detail-page {
+        padding: 40px 16px 64px;
+        background: #f7f9fc;
+        min-height: 70vh;
+    }
+
+    .appointment-detail-container {
+        max-width: 960px;
+        margin: 0 auto;
+    }
+
+    .appointment-detail-header {
+        margin-bottom: 24px;
+    }
+
+    .appointment-detail-header h1 {
+        color: #183b56;
+        font-size: 28px;
+        margin: 8px 0;
+    }
+
+    .appointment-detail-header p {
+        color: #64748b;
+        margin: 0;
+    }
+
+    .appointment-detail-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 28px;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, .05);
+    }
+
+    .appointment-detail-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding-bottom: 20px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .appointment-detail-code {
+        color: #183b56;
+        font-size: 20px;
+        font-weight: 700;
+    }
+
+    .appointment-detail-status {
+        display: inline-block;
+        padding: 7px 13px;
+        border-radius: 20px;
+        background: #e0f2fe;
+        color: #075985;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .appointment-detail-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px;
+        padding-top: 24px;
+    }
+
+    .appointment-detail-item {
+        min-width: 0;
+    }
+
+    .appointment-detail-item.full {
+        grid-column: 1 / -1;
+    }
+
+    .appointment-detail-label {
+        display: block;
+        color: #64748b;
+        font-size: 13px;
+        margin-bottom: 6px;
+    }
+
+    .appointment-detail-value {
+        color: #1e293b;
+        font-size: 15px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .appointment-detail-section {
+        margin-top: 28px;
+        padding-top: 22px;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    .appointment-detail-section h2 {
+        color: #183b56;
+        font-size: 18px;
+        margin: 0 0 18px;
+    }
+
+    .appointment-detail-actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 28px;
+        flex-wrap: wrap;
+    }
+
+    .appointment-detail-button {
+        display: inline-block;
+        padding: 11px 18px;
+        border-radius: 9px;
+        text-decoration: none;
+        font-weight: 600;
+        background: #0f766e;
+        color: #fff;
+    }
+
+    .appointment-detail-button.secondary {
+        background: #e2e8f0;
+        color: #334155;
+    }
+
+    @media (max-width: 640px) {
+        .appointment-detail-page {
+            padding: 24px 12px 40px;
+        }
+
+        .appointment-detail-card {
+            padding: 20px 16px;
+        }
+
+        .appointment-detail-grid {
+            grid-template-columns: 1fr;
+            gap: 18px;
+        }
+
+        .appointment-detail-item.full {
+            grid-column: auto;
+        }
+    }
+</style>
+
+<main class="appointment-detail-page">
+    <div class="appointment-detail-container">
+
+        <div class="appointment-detail-header">
+            <h1>Chi tiết lịch hẹn</h1>
+            <p>Thông tin chi tiết về lịch hẹn tại phòng khám.</p>
+        </div>
+
+        <section class="appointment-detail-card">
+
+            <div class="appointment-detail-top">
+                <div class="appointment-detail-code">
+                    Mã lịch hẹn: {{ appointment.code }}
+                </div>
+
+                <span class="appointment-detail-status">
+                    {{ appointment.get_status_display }}
+                </span>
+            </div>
+
+            <div class="appointment-detail-grid">
+                <div class="appointment-detail-item">
+                    <span class="appointment-detail-label">Bệnh nhân</span>
+                    <div class="appointment-detail-value">
+                        {{ appointment.patient }}
+                    </div>
+                </div>
+
+                <div class="appointment-detail-item">
+                    <span class="appointment-detail-label">Bác sĩ</span>
+                    <div class="appointment-detail-value">
+                        {{ appointment.doctor }}
+                    </div>
+                </div>
+
+                <div class="appointment-detail-item">
+                    <span class="appointment-detail-label">Dịch vụ</span>
+                    <div class="appointment-detail-value">
+                        {{ appointment.service }}
+                    </div>
+                </div>
+
+                <div class="appointment-detail-item">
+                    <span class="appointment-detail-label">Loại lịch hẹn</span>
+                    <div class="appointment-detail-value">
+                        {{ appointment.get_appointment_type_display }}
+                    </div>
+                </div>
+
+                <div class="appointment-detail-item">
+                    <span class="appointment-detail-label">Nguồn đặt lịch</span>
+                    <div class="appointment-detail-value">
+                        {{ appointment.get_source_display }}
+                    </div>
+                </div>
+
+                <div class="appointment-detail-item">
+                    <span class="appointment-detail-label">Thời gian bắt đầu</span>
+                    <div class="appointment-detail-value">
+                        {{ appointment.start_at|date:"H:i - d/m/Y" }}
+                    </div>
+                </div>
+
+                <div class="appointment-detail-item">
+                    <span class="appointment-detail-label">Thời lượng dự kiến</span>
+                    <div class="appointment-detail-value">
+                        {{ appointment.duration_minutes }} phút
+                    </div>
+                </div>
+
+                <div class="appointment-detail-item">
+                    <span class="appointment-detail-label">Số khung giờ đã giữ</span>
+                    <div class="appointment-detail-value">
+                        {{ appointment.slot_count }}
+                    </div>
+                </div>
+
+                <div class="appointment-detail-item full">
+                    <span class="appointment-detail-label">Lịch làm việc</span>
+                    <div class="appointment-detail-value">
+                        {{ appointment.work_schedule }}
+                    </div>
+                </div>
+
+                {% if appointment.parent_appointment %}
+                <div class="appointment-detail-item full">
+                    <span class="appointment-detail-label">Lịch hẹn trước đó</span>
+                    <div class="appointment-detail-value">
+                        <a href="{% url 'appointments:detail' pk=appointment.parent_appointment.pk %}">
+                            {{ appointment.parent_appointment.code }}
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if appointment.booking_note %}
+                <div class="appointment-detail-item full">
+                    <span class="appointment-detail-label">Ghi chú đặt lịch</span>
+                    <div class="appointment-detail-value">
+                        {{ appointment.booking_note|linebreaksbr }}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="appointment-detail-section">
+                <h2>Thông tin xác nhận và xử lý</h2>
+
+                <div class="appointment-detail-grid">
+                    {% if appointment.confirmed_at %}
+                    <div class="appointment-detail-item">
+                        <span class="appointment-detail-label">Thời gian xác nhận</span>
+                        <div class="appointment-detail-value">
+                            {{ appointment.confirmed_at|date:"H:i - d/m/Y" }}
+                        </div>
+                    </div>
+                    <div class="appointment-detail-item">
+                        <span class="appointment-detail-label">Người xác nhận</span>
+                        <div class="appointment-detail-value">
+                            {{ appointment.confirmed_by }}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if appointment.cancelled_at %}
+                    <div class="appointment-detail-item">
+                        <span class="appointment-detail-label">Thời gian hủy</span>
+                        <div class="appointment-detail-value">
+                            {{ appointment.cancelled_at|date:"H:i - d/m/Y" }}
+                        </div>
+                    </div>
+                    <div class="appointment-detail-item">
+                        <span class="appointment-detail-label">Người hủy</span>
+                        <div class="appointment-detail-value">
+                            {{ appointment.cancelled_by }}
+                        </div>
+                    </div>
+                    <div class="appointment-detail-item full">
+                        <span class="appointment-detail-label">Lý do hủy</span>
+                        <div class="appointment-detail-value">
+                            {{ appointment.cancel_reason }}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if appointment.no_show_at %}
+                    <div class="appointment-detail-item">
+                        <span class="appointment-detail-label">Thời gian ghi nhận vắng mặt</span>
+                        <div class="appointment-detail-value">
+                            {{ appointment.no_show_at|date:"H:i - d/m/Y" }}
+                        </div>
+                    </div>
+                    <div class="appointment-detail-item">
+                        <span class="appointment-detail-label">Người ghi nhận</span>
+                        <div class="appointment-detail-value">
+                            {{ appointment.no_show_by }}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="appointment-detail-item">
+                        <span class="appointment-detail-label">Người tạo lịch</span>
+                        <div class="appointment-detail-value">
+                            {{ appointment.created_by }}
+                        </div>
+                    </div>
+
+                    <div class="appointment-detail-item">
+                        <span class="appointment-detail-label">Ngày tạo</span>
+                        <div class="appointment-detail-value">
+                            {{ appointment.created_at|date:"H:i - d/m/Y" }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+<div class="appointment-detail-actions">
+
+    {# 1. Nhân viên xác nhận lịch đang chờ #}
+    {% if can_manage_appointment and appointment.status == "PENDING" %}
+        <form method="post"
+              action="{% url 'appointments:confirm' appointment.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="appointment-detail-button">
+                Xác nhận lịch
+            </button>
+        </form>
+    {% endif %}
+
+    {# 2. Bệnh nhân hoặc nhân viên hủy lịch #}
+    {% if can_cancel_appointment %}
+        {% if appointment.status == "PENDING" or appointment.status == "CONFIRMED" %}
+            <form method="post"
+                  action="{% url 'appointments:cancel' appointment.pk %}">
+                {% csrf_token %}
+
+                <label for="cancel_reason">Lý do hủy lịch</label>
+                <textarea
+                    id="cancel_reason"
+                    name="cancel_reason"
+                    required
+                    rows="2"
+                    placeholder="Nhập lý do hủy lịch..."
+                ></textarea>
+
+                <button type="submit"
+                        class="appointment-detail-button secondary">
+                    Hủy lịch
+                </button>
+            </form>
+        {% endif %}
+    {% endif %}
+
+    {# 3. Nhân viên đánh dấu bệnh nhân vắng mặt #}
+    {% if can_manage_appointment and appointment.status == "CONFIRMED" %}
+        <form method="post"
+              action="{% url 'appointments:no_show' appointment.pk %}">
+            {% csrf_token %}
+            <button type="submit"
+                    class="appointment-detail-button secondary">
+                Đánh dấu vắng mặt
+            </button>
+        </form>
+    {% endif %}
+
+    {# 4. Quay lại #}
+    <a class="appointment-detail-button secondary"
+       href="{% url 'appointments:index' %}">
+        Quay lại
+    </a>
+
+</div>
+
+        </section>
+    </div>
+</main>
+{% endblock %}
