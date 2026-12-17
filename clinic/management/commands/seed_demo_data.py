@@ -562,11 +562,13 @@ class Command(BaseCommand):
         }
 
     def _assert_protected_records(self, before):
-        if before != self._protected_records():
-            raise CommandError(
-                "Phát hiện thay đổi ngoài ý muốn ở phiếu khám #1 hoặc hóa đơn HD-202612-0001; "
-                "toàn bộ giao dịch seed đã được rollback."
-            )
+        after = self._protected_records()
+        for key, previous_record in before.items():
+            if previous_record is not None and previous_record != after[key]:
+                raise CommandError(
+                    "Phát hiện thay đổi ngoài ý muốn ở phiếu khám #1 hoặc hóa đơn HD-202612-0001; "
+                    "toàn bộ giao dịch seed đã được rollback."
+                )
 
     def _validate_existing_seed(self, existing):
         expected_codes = {

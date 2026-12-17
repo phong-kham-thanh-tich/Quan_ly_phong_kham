@@ -428,3 +428,25 @@ class SeedDemoDataCommandTests(TestCase):
             Invoice.objects.filter(code="HD-202612-0001").values().get(),
             invoice_before,
         )
+
+
+@override_settings(DEBUG=True)
+class SeedDemoDataCleanDatabaseTests(TestCase):
+    def test_seed_succeeds_without_preexisting_protected_records(self):
+        self.assertFalse(Examination.objects.filter(pk=1).exists())
+        self.assertFalse(Invoice.objects.filter(code="HD-202612-0001").exists())
+
+        call_command("seed_demo_data", stdout=StringIO())
+
+        demo_appointments = Appointment.objects.filter(code__startswith="DEMO-APT-")
+        self.assertEqual(demo_appointments.count(), 40)
+        self.assertEqual(
+            Examination.objects.filter(appointment__in=demo_appointments).count(),
+            20,
+        )
+        self.assertEqual(
+            Invoice.objects.filter(
+                examination__appointment__code__startswith="DEMO-APT-"
+            ).count(),
+            12,
+        )
