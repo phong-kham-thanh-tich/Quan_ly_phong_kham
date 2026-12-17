@@ -1,97 +1,85 @@
-<!DOCTYPE html>
+{% load static %}
+<!doctype html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <title>In hóa đơn {{ invoice.code }}</title>
-  <style>
-    body { font-family: Arial, sans-serif; max-width: 800px; margin: 20px auto; color: #000; }
-    .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 15px; }
-    table { width: 100%; border-collapse: collapse; margin: 15px 0; }
-    th, td { border: 1px solid #333; padding: 8px; text-align: left; }
-    .right { text-align: right; }
-    .no-print { margin-bottom: 15px; }
-    @media print { .no-print { display: none; } }
-  </style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hóa đơn {{ invoice.code }} | Nha khoa Thành Tích</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/cashier_dashboard.css' %}">
 </head>
-<body>
-  <div class="no-print">
-    <button onclick="window.print()">In hóa đơn (Ctrl + P)</button>
-    <a href="{% url 'billing:invoice_detail' invoice.pk %}">Quay lại chi tiết</a>
-  </div>
+<body class="billing-print-body">
+    <div class="billing-print__actions">
+        <button class="billing-button billing-button--primary" type="button" onclick="window.print()">In hóa đơn</button>
+        <a class="billing-button billing-button--secondary" href="{% url 'billing:invoice_detail' invoice.pk %}">Quay lại chi tiết</a>
+    </div>
 
-  <div class="header">
-    <h2>PHÒNG KHÁM NHA KHOA THÀNH TÍCH</h2>
-    <h3>HÓA ĐƠN DỊCH VỤ KHÁM CHỮA BỆNH {% if is_copy %}(BẢN SAO){% endif %}</h3>
-    <div>Mã hóa đơn: <strong>{{ invoice.code }}</strong> — Trạng thái: {{ invoice.get_status_display }}</div>
-  </div>
+    <main class="billing-print">
+        <header class="billing-print__header">
+            <div class="billing-print__clinic">
+                <span class="billing-print__mark" aria-hidden="true">✦</span>
+                <div><strong>NHA KHOA THÀNH TÍCH</strong><small>CHĂM SÓC NỤ CƯỜI</small></div>
+            </div>
+            <div class="billing-print__heading">
+                <span>CHỨNG TỪ THANH TOÁN</span>
+                <h1>Hóa đơn dịch vụ{% if is_copy %} <em>(Bản sao)</em>{% endif %}</h1>
+                <p>Mã hóa đơn <strong>{{ invoice.code }}</strong> <span class="billing-print__status {% if invoice.status == 'UNPAID' %}billing-status--unpaid{% elif invoice.status == 'PAID' %}billing-status--paid{% elif invoice.status == 'REFUNDED' %}billing-status--refunded{% else %}billing-status--cancelled{% endif %}">{{ invoice.get_status_display }}</span></p>
+            </div>
+        </header>
 
-  <p>
-    <strong>Bệnh nhân:</strong> {{ invoice.patient.full_name }} ({{ invoice.patient.code }}) &nbsp;|&nbsp;
-    <strong>SĐT:</strong> {{ invoice.patient.phone }}<br>
-    <strong>Ngày khám:</strong> {{ invoice.examination.queue_date|date:"d/m/Y" }} &nbsp;|&nbsp;
-    <strong>Ngày lập HĐ:</strong> {{ invoice.created_at|date:"d/m/Y H:i" }}
-  </p>
+        <section class="billing-print__meta" aria-label="Thông tin hóa đơn và bệnh nhân">
+            <div><span>Bệnh nhân</span><strong>{{ invoice.patient.full_name }}</strong></div>
+            <div><span>Mã hồ sơ</span><strong>{{ invoice.patient.code }}</strong></div>
+            <div><span>Số điện thoại</span><strong>{{ invoice.patient.phone }}</strong></div>
+            <div><span>Lượt khám</span><strong>#{{ invoice.examination.queue_number }} · {{ invoice.examination.queue_date|date:"d/m/Y" }}</strong></div>
+            <div><span>Ngày lập hóa đơn</span><strong>{{ invoice.created_at|date:"d/m/Y H:i" }}</strong></div>
+            <div><span>Người lập hóa đơn</span><strong>{{ invoice.created_by }}</strong></div>
+        </section>
 
-  <table>
-    <thead>
-      <tr>
-        <th>STT</th>
-        <th>Dịch vụ</th>
-        <th>Răng</th>
-        <th class="right">Đơn giá</th>
-        <th class="right">SL</th>
-        <th class="right">Thành tiền</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for item in items %}
-      <tr>
-        <td>{{ forloop.counter }}</td>
-        <td>{{ item.service_name }}</td>
-        <td>{{ item.tooth_codes|default:"—" }}</td>
-        <td class="right">{{ item.unit_price|floatformat:0 }}</td>
-        <td class="right">{{ item.quantity }}</td>
-        <td class="right">{{ item.amount|floatformat:0 }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-    <tfoot>
-      <tr>
-        <th colspan="5" class="right">Tạm tính:</th>
-        <td class="right">{{ invoice.subtotal|floatformat:0 }} VNĐ</td>
-      </tr>
-      <tr>
-        <th colspan="5" class="right">Giảm giá:</th>
-        <td class="right">-{{ invoice.discount_amount|floatformat:0 }} VNĐ</td>
-      </tr>
-      <tr>
-        <th colspan="5" class="right">TỔNG CỘNG:</th>
-        <th class="right">{{ invoice.total|floatformat:0 }} VNĐ</th>
-      </tr>
-    </tfoot>
-  </table>
+        {% if invoice.note %}<p class="billing-print__note"><strong>Ghi chú:</strong> {{ invoice.note }}</p>{% endif %}
 
-  {% if payments %}
-  <h4>Lịch sử giao dịch</h4>
-  <table>
-    <thead><tr><th>Thời gian</th><th>Loại giao dịch</th><th>Phương thức</th><th>Người thực hiện</th><th class="right">Số tiền</th></tr></thead>
-    <tbody>
-      {% for payment in payments %}
-      <tr>
-        <td>{{ payment.paid_at|date:"d/m/Y H:i" }}</td>
-        <td>{{ payment.get_type_display }}</td>
-        <td>{{ payment.get_method_display }}</td>
-        <td>{{ payment.received_by }}</td>
-        <td class="right">{{ payment.amount|floatformat:0 }} VNĐ</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% endif %}
+        <table class="billing-print__table">
+            <thead><tr><th>STT</th><th>Dịch vụ</th><th>Vị trí răng</th><th class="billing-print__number">Đơn giá</th><th class="billing-print__number">SL</th><th class="billing-print__number">Thành tiền</th></tr></thead>
+            <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td><strong>{{ item.service_name }}</strong></td>
+                        <td>{{ item.tooth_codes|default:"—" }}</td>
+                        <td class="billing-print__number">{{ item.unit_price|floatformat:0 }}</td>
+                        <td class="billing-print__number">{{ item.quantity }}</td>
+                        <td class="billing-print__number"><strong>{{ item.amount|floatformat:0 }}</strong></td>
+                    </tr>
+                {% empty %}<tr><td colspan="6">Hóa đơn chưa có dịch vụ.</td></tr>{% endfor %}
+            </tbody>
+        </table>
 
-  <div style="display:flex; justify-content:space-between; margin-top:40px;">
-    <div><strong>Bệnh nhân</strong><br><em>(Ký, ghi rõ họ tên)</em></div>
-    <div><strong>Người lập hóa đơn</strong><br>{{ invoice.created_by }}</div>
-  </div>
+        <div class="billing-print__totals">
+            <div><span>Tạm tính</span><strong>{{ invoice.subtotal|floatformat:0 }} VNĐ</strong></div>
+            <div><span>Giảm giá{% if invoice.discount_reason %} · {{ invoice.discount_reason }}{% endif %}</span><strong>−{{ invoice.discount_amount|floatformat:0 }} VNĐ</strong></div>
+            <div class="billing-print__grand-total"><span>Tổng thanh toán</span><strong>{{ invoice.total|floatformat:0 }} VNĐ</strong></div>
+        </div>
+
+        {% if payments %}
+            <section class="billing-print__history">
+                <h2>Lịch sử giao dịch</h2>
+                <table class="billing-print__table">
+                    <thead><tr><th>Thời gian</th><th>Loại giao dịch</th><th>Phương thức</th><th>Người thực hiện</th><th class="billing-print__number">Số tiền</th></tr></thead>
+                    <tbody>
+                        {% for payment in payments %}
+                            <tr><td>{{ payment.paid_at|date:"d/m/Y H:i" }}</td><td>{{ payment.get_type_display }}</td><td>{{ payment.get_method_display }}</td><td>{{ payment.received_by }}</td><td class="billing-print__number">{{ payment.amount|floatformat:0 }} VNĐ</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+        {% endif %}
+
+        <footer class="billing-print__signatures">
+            <div><strong>Người thanh toán</strong><span>(Ký, ghi rõ họ tên)</span></div>
+            <div><strong>Người lập hóa đơn</strong><span>{{ invoice.created_by }}</span></div>
+        </footer>
+    </main>
 </body>
 </html>

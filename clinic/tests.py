@@ -1,13 +1,21 @@
 # python manage.py check
 # python manage.py test clinic -v 2
 import datetime
+from datetime import date, time, timedelta
 from decimal import Decimal
+from io import StringIO
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.test import Client, TestCase
+from django.core.management import call_command
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
+from appointments.models import Appointment
+from billing.models import Invoice, Payment
 from clinic.models import Employee, Service, WorkSchedule
+from examinations.models import Examination
+from patients.models import Patient
 
 UserModel = get_user_model()
 
@@ -262,3 +270,161 @@ class ClinicModelAndViewTests(TestCase):
         self.assertRedirects(resp_cancel, reverse("clinic:schedule_list"))
         schedule.refresh_from_db()
         self.assertEqual(schedule.status, WorkSchedule.Status.CANCELLED)
+
+
+@override_settings(DEBUG=True)
+class SeedDemoDataCommandTests(TestCase):
+    def setUp(self):
+        self.doctor_employee = Employee.objects.create(
+            code="PRESERVE-DR-01",
+            full_name="Bác sĩ giữ nguyên",
+            dob=date(1985, 1, 1),
+            gender=Employee.Gender.MALE,
+            phone="0901000001",
+            email="preserve.doctor@example.test",
+            address="Đà Nẵng",
+            hire_date=date(2020, 1, 1),
+            job_title=Employee.JobTitle.DOCTOR,
+            specialty="Nha khoa tổng quát",
+            license_no="KEEP-CCHN-01",
+        )
+        cashier_employee = Employee.objects.create(
+            code="PRESERVE-TN-01",
+            full_name="Thu ngân giữ nguyên",
+            dob=date(1988, 1, 1),
+            gender=Employee.Gender.FEMALE,
+            phone="0901000002",
+            email="preserve.cashier@example.test",
+            address="Đà Nẵng",
+            hire_date=date(2020, 1, 1),
+            job_title=Employee.JobTitle.CASHIER,
+        )
+        self.cashier = UserModel.objects.create_user(
+            login_id="preserve.cashier",
+            password="test-password",
+            role=UserModel.Role.CASHIER,
+            employee=cashier_employee,
+        )
+        patient = Patient.objects.create(
+            full_name="Bệnh nhân dữ liệu có sẵn",
+            dob=date(1990, 1, 1),
+            gender="Nam",
+            phone="0901000003",
+        )
+        service = Service.objects.create(
+            code="PRESERVE-SVC-01",
+            name="Dịch vụ dữ liệu có sẵn",
+            duration_minutes=30,
+            price=Decimal("100000"),
+        )
+        work_date = timezone.localdate() - timedelta(days=1)
+        schedule = WorkSchedule.objects.create(
+            employee=self.doctor_employee,
+            work_date=work_date,
+            shift="Dữ liệu có sẵn",
+            start_time=time(8, 0),
+            end_time=time(12, 0),
+        )
+        appointment = Appointment.objects.create(
+            code="PRESERVE-APT-01",
+            patient=patient,
+            doctor=self.doctor_employee,
+            service=service,
+            work_schedule=schedule,
+            appointment_type=Appointment.AppointmentType.NEW,
+            source=Appointment.Source.COUNTER,
+            start_at=timezone.make_aware(
+                datetime.datetime.combine(work_date, time(9, 0)),
+                timezone.get_current_timezone(),
+            ),
+            duration_minutes=30,
+            slot_count=1,
+            status=Appointment.Status.CHECKED_IN,
+            created_by=self.cashier,
+        )
+        self.protected_exam = Examination.objects.create(
+            appointment=appointment,
+            queue_date=work_date,
+            queue_number=1,
+            status=Examination.Status.WAITING,
+            symptoms="Ghi chú kiểm thử cần giữ nguyên.",
+        )
+        self.protected_invoice = Invoice.objects.create(
+            code="HD-202612-0001",
+            examination=self.protected_exam,
+            patient=patient,
+            subtotal=Decimal("100000"),
+            total=Decimal("100000"),
+            status=Invoice.Status.UNPAID,
+            note="Hóa đơn kiểm thử cần giữ nguyên.",
+            created_by=self.cashier,
+        )
+
+    def test_seed_is_linked_repeatable_and_preserves_existing_test_records(self):
+        exam_before = Examination.objects.filter(pk=1).values().get()
+        invoice_before = Invoice.objects.filter(code="HD-202612-0001").values().get()
+
+        command_output = StringIO()
+        call_command("seed_demo_data", stdout=command_output)
+        self.assertIn("Slot lịch hẹn tạo: 60", command_output.getvalue())
+        self.assertIn("Slot lịch hẹn còn giữ: 28", command_output.getvalue())
+
+        demo_appointments = Appointment.objects.filter(code__startswith="DEMO-APT-")
+        self.assertEqual(demo_appointments.count(), 40)
+        demo_exams = Examination.objects.filter(appointment__in=demo_appointments)
+        self.assertEqual(demo_exams.count(), 20)
+        self.assertEqual(
+            demo_exams.filter(status=Examination.Status.COMPLETED).count(),
+            12,
+        )
+        demo_invoices = Invoice.objects.filter(
+            examination__appointment__code__startswith="DEMO-APT-"
+        )
+        self.assertEqual(demo_invoices.count(), 12)
+        self.assertEqual(demo_invoices.filter(status=Invoice.Status.PAID).count(), 6)
+        self.assertEqual(demo_invoices.filter(status=Invoice.Status.UNPAID).count(), 6)
+        self.assertEqual(Payment.objects.filter(invoice__in=demo_invoices).count(), 6)
+        self.assertEqual(Patient.objects.filter(code__startswith="DEMO-BN-").count(), 25)
+        self.assertEqual(Service.objects.filter(code__startswith="DEMO-SVC-").count(), 10)
+
+        for examination in demo_exams.select_related("appointment"):
+            appointment_day = timezone.localtime(examination.appointment.start_at).date()
+            checkin_day = timezone.localtime(examination.checked_in_at).date()
+            self.assertGreaterEqual(checkin_day, appointment_day)
+            if examination.status in {
+                Examination.Status.IN_PROGRESS,
+                Examination.Status.COMPLETED,
+            }:
+                self.assertTrue(examination.diagnosis.startswith("DEMO - "))
+                self.assertTrue(examination.clinical_notes.startswith("DEMO - "))
+        for invoice in demo_invoices.select_related("examination__appointment"):
+            self.assertEqual(invoice.patient_id, invoice.examination.appointment.patient_id)
+            self.assertEqual(invoice.examination.status, Examination.Status.COMPLETED)
+
+        self.assertEqual(Examination.objects.filter(pk=1).values().get(), exam_before)
+        self.assertEqual(
+            Invoice.objects.filter(code="HD-202612-0001").values().get(),
+            invoice_before,
+        )
+
+        before_counts = (
+            Patient.objects.filter(code__startswith="DEMO-BN-").count(),
+            demo_appointments.count(),
+            demo_exams.count(),
+            demo_invoices.count(),
+        )
+        call_command("seed_demo_data", stdout=StringIO())
+        after_counts = (
+            Patient.objects.filter(code__startswith="DEMO-BN-").count(),
+            Appointment.objects.filter(code__startswith="DEMO-APT-").count(),
+            Examination.objects.filter(appointment__code__startswith="DEMO-APT-").count(),
+            Invoice.objects.filter(
+                examination__appointment__code__startswith="DEMO-APT-"
+            ).count(),
+        )
+        self.assertEqual(after_counts, before_counts)
+        self.assertEqual(Examination.objects.filter(pk=1).values().get(), exam_before)
+        self.assertEqual(
+            Invoice.objects.filter(code="HD-202612-0001").values().get(),
+            invoice_before,
+        )

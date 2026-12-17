@@ -1,90 +1,104 @@
-{% extends "base.html" %}
-{% block title %}Dashboard Thu ngân{% endblock %}
+{% extends "billing/base_billing.html" %}
+
+{% block title %}Thu ngân &amp; hóa đơn | Nha khoa Thành Tích{% endblock %}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h2>Dashboard Thu ngân & Hóa đơn</h2>
-  <div>
-    <a href="{% url 'billing:invoice_list' %}" class="btn btn-outline-primary">Danh sách hóa đơn</a>
-    <a href="{% url 'reports:dashboard' %}" class="btn btn-outline-secondary">Báo cáo doanh thu</a>
-  </div>
+<div class="billing-page billing-dashboard">
+    <header class="billing-page__intro">
+        <div>
+            <span class="billing-eyebrow">THU NGÂN &amp; HÓA ĐƠN</span>
+            <h1>Hoạt động thanh toán</h1>
+            <p>Theo dõi phiếu khám hoàn tất, hóa đơn và giao dịch trong ngày.</p>
+        </div>
+        <a class="billing-button billing-button--primary" href="{% url 'billing:invoice_list' %}">
+            Danh sách hóa đơn <span aria-hidden="true">→</span>
+        </a>
+    </header>
+
+    <section class="billing-stats" aria-label="Thống kê thu ngân">
+        <article class="billing-stat-card">
+            <span class="billing-stat-card__icon billing-icon--teal" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19.5h16M6 16V9M12 16V4M18 16v-5"/></svg></span>
+            <div><span>Doanh thu thuần hôm nay</span><strong>{{ net_revenue_today|floatformat:0 }} <small>VNĐ</small></strong><p>Đã trừ các khoản hoàn trong ngày</p></div>
+        </article>
+        <article class="billing-stat-card">
+            <span class="billing-stat-card__icon billing-icon--gold" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 8h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg></span>
+            <div><span>Lượt thu hôm nay</span><strong>{{ paid_count_today }}</strong><p>Số giao dịch thu tiền đã ghi nhận</p></div>
+        </article>
+        <article class="billing-stat-card">
+            <span class="billing-stat-card__icon billing-icon--soft" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4.5h14v15H5zM8 8h8M8 12h8M8 16h5"/></svg></span>
+            <div><span>Phiếu khám chờ lập hóa đơn</span><strong>{{ pending_exams.count }}</strong><p>Phiếu khám đã hoàn thành</p></div>
+        </article>
+        <article class="billing-stat-card">
+            <span class="billing-stat-card__icon billing-icon--rose" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M12 13v4M10 15h4"/></svg></span>
+            <div><span>Hóa đơn chờ thanh toán</span><strong>{{ unpaid_invoices.count }}</strong><p>Hóa đơn đang chờ thu tiền</p></div>
+        </article>
+    </section>
+
+    <section class="billing-panel" aria-labelledby="billing-pending-exams-title">
+        <div class="billing-section-heading">
+            <div><span class="billing-eyebrow">ĐÃ HOÀN THÀNH</span><h2 id="billing-pending-exams-title">Phiếu khám chờ lập hóa đơn</h2><p>Chỉ phiếu khám đủ điều kiện mới được lập hóa đơn.</p></div>
+            <span class="billing-count-pill">{{ pending_exams.count }} phiếu</span>
+        </div>
+        {% if pending_exams %}
+            <div class="billing-table-wrap">
+                <table class="billing-table">
+                    <thead><tr><th>Phiếu khám</th><th>Ngày khám</th><th>Bệnh nhân</th><th>Bác sĩ</th><th>Thao tác</th></tr></thead>
+                    <tbody>
+                        {% for exam in pending_exams %}
+                            <tr>
+                                <td data-label="Phiếu khám"><strong>#{{ exam.queue_number }}</strong></td>
+                                <td data-label="Ngày khám">{{ exam.queue_date|date:"d/m/Y" }}</td>
+                                <td data-label="Bệnh nhân"><strong>{{ exam.appointment.patient.full_name }}</strong><small>{{ exam.appointment.patient.phone }}</small></td>
+                                <td data-label="Bác sĩ">{{ exam.appointment.doctor.full_name }}</td>
+                                <td data-label="Thao tác">
+                                    {% if request.user.role == "receptionist" or request.user.role == "cashier" or request.user.role == "manager" %}
+                                        <a class="billing-button billing-button--small billing-button--secondary" href="{% url 'billing:invoice_create' exam.pk %}">Lập hóa đơn</a>
+                                    {% else %}<span class="billing-muted">Chỉ xem</span>{% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="billing-empty-state"><span aria-hidden="true">✓</span><h3>Không có phiếu khám chờ lập hóa đơn</h3><p>Phiếu khám sẽ xuất hiện tại đây sau khi hoàn thành.</p></div>
+        {% endif %}
+    </section>
+
+    <section class="billing-panel" aria-labelledby="billing-unpaid-title">
+        <div class="billing-section-heading">
+            <div><span class="billing-eyebrow">ĐANG CHỜ THU</span><h2 id="billing-unpaid-title">Hóa đơn chờ thanh toán</h2><p>Mở chi tiết để tiếp tục xử lý theo quyền của tài khoản.</p></div>
+            <a class="billing-text-link" href="{% url 'billing:invoice_list' %}?status=UNPAID">Xem danh sách <span aria-hidden="true">→</span></a>
+        </div>
+        {% if unpaid_invoices %}
+            <div class="billing-table-wrap">
+                <table class="billing-table">
+                    <thead><tr><th>Mã hóa đơn</th><th>Bệnh nhân</th><th>Ngày lập</th><th>Tổng thanh toán</th><th>Trạng thái</th><th></th></tr></thead>
+                    <tbody>
+                        {% for invoice in unpaid_invoices %}
+                            <tr>
+                                <td data-label="Mã hóa đơn"><strong>{{ invoice.code }}</strong></td>
+                                <td data-label="Bệnh nhân"><strong>{{ invoice.patient.full_name }}</strong><small>{{ invoice.patient.phone }}</small></td>
+                                <td data-label="Ngày lập">{{ invoice.created_at|date:"d/m/Y H:i" }}</td>
+                                <td data-label="Tổng thanh toán"><strong>{{ invoice.total|floatformat:0 }} VNĐ</strong></td>
+                                <td data-label="Trạng thái"><span class="billing-status billing-status--unpaid">{{ invoice.get_status_display }}</span></td>
+                                <td data-label="Thao tác"><a class="billing-button billing-button--small billing-button--primary" href="{% url 'billing:invoice_detail' invoice.pk %}">Chi tiết</a></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="billing-empty-state"><span aria-hidden="true">✓</span><h3>Không có hóa đơn chờ thanh toán</h3><p>Hóa đơn chưa thanh toán sẽ được liệt kê tại đây.</p></div>
+        {% endif %}
+    </section>
+
+    <section class="billing-quick-section" aria-labelledby="billing-quick-title">
+        <div class="billing-section-heading"><div><span class="billing-eyebrow">ĐIỀU HƯỚNG</span><h2 id="billing-quick-title">Thao tác nhanh</h2></div></div>
+        <div class="billing-quick-grid">
+            <a class="billing-quick-card" href="{% url 'billing:invoice_list' %}"><span class="billing-quick-card__icon billing-icon--teal" aria-hidden="true">▤</span><span><strong>Danh sách hóa đơn</strong><small>Tìm kiếm và lọc hóa đơn</small></span><b aria-hidden="true">→</b></a>
+            <a class="billing-quick-card" href="{% url 'reports:dashboard' %}"><span class="billing-quick-card__icon billing-icon--gold" aria-hidden="true">▥</span><span><strong>Báo cáo doanh thu</strong><small>Xem số liệu báo cáo hiện có</small></span><b aria-hidden="true">→</b></a>
+        </div>
+    </section>
 </div>
-
-<div class="row g-3 mb-4">
-  <div class="col-md-4">
-    <div class="card p-3">
-      <div class="text-muted">Phiếu khám chờ lập hóa đơn</div>
-      <div class="fs-3 fw-bold text-primary">{{ pending_exams.count }}</div>
-    </div>
-  </div>
-  <div class="col-md-4">
-    <div class="card p-3">
-      <div class="text-muted">Hóa đơn chờ thanh toán</div>
-      <div class="fs-3 fw-bold text-warning">{{ unpaid_invoices.count }}</div>
-    </div>
-  </div>
-  <div class="col-md-4">
-    <div class="card p-3">
-      <div class="text-muted">Doanh thu thuần hôm nay ({{ paid_count_today }} lượt thu)</div>
-      <div class="fs-3 fw-bold text-success">{{ net_revenue_today|floatformat:0 }} VNĐ</div>
-    </div>
-  </div>
-</div>
-
-<h4>1. Phiếu khám đã hoàn thành (Chờ lập hóa đơn)</h4>
-<table class="table table-bordered table-hover mb-4">
-  <thead>
-    <tr>
-      <th>STT khám</th>
-      <th>Ngày khám</th>
-      <th>Bệnh nhân</th>
-      <th>SĐT</th>
-      <th>Bác sĩ</th>
-      <th>Thao tác</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for exam in pending_exams %}
-    <tr>
-      <td>#{{ exam.queue_number }}</td>
-      <td>{{ exam.queue_date|date:"d/m/Y" }}</td>
-      <td>{{ exam.appointment.patient.full_name }}</td>
-      <td>{{ exam.appointment.patient.phone }}</td>
-      <td>{{ exam.appointment.doctor.full_name }}</td>
-      <td>
-        <a href="{% url 'billing:invoice_create' exam.pk %}" class="btn btn-sm btn-primary">Lập hóa đơn</a>
-      </td>
-    </tr>
-    {% empty %}
-    <tr><td colspan="6" class="text-center text-muted">Không có phiếu khám nào chờ lập hóa đơn.</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
-
-<h4>2. Hóa đơn đang chờ thu tiền</h4>
-<table class="table table-bordered table-hover">
-  <thead>
-    <tr>
-      <th>Mã HĐ</th>
-      <th>Bệnh nhân</th>
-      <th>Tổng tiền</th>
-      <th>Ngày lập</th>
-      <th>Thao tác</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for inv in unpaid_invoices %}
-    <tr>
-      <td><strong>{{ inv.code }}</strong></td>
-      <td>{{ inv.patient.full_name }} ({{ inv.patient.phone }})</td>
-      <td class="fw-bold">{{ inv.total|floatformat:0 }} VNĐ</td>
-      <td>{{ inv.created_at|date:"d/m/Y H:i" }}</td>
-      <td>
-        <a href="{% url 'billing:invoice_detail' inv.pk %}" class="btn btn-sm btn-success">Thu tiền / Chi tiết</a>
-      </td>
-    </tr>
-    {% empty %}
-    <tr><td colspan="5" class="text-center text-muted">Không có hóa đơn chờ thanh toán.</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
 {% endblock %}

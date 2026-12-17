@@ -1,59 +1,67 @@
-{% extends "base.html" %}
-{% block title %}Lập hóa đơn từ phiếu khám{% endblock %}
+{% extends "billing/base_billing.html" %}
+
+{% block title %}Lập hóa đơn từ phiếu khám | Nha khoa Thành Tích{% endblock %}
+
 {% block content %}
-<h2>Lập hóa đơn từ phiếu khám #{{ exam.queue_number }}</h2>
+<div class="billing-page billing-invoice-create">
+    <header class="billing-page__intro">
+        <div>
+            <span class="billing-eyebrow">PHIẾU KHÁM #{{ exam.queue_number }}</span>
+            <h1>Lập hóa đơn</h1>
+            <p>Đối chiếu hồ sơ và các dịch vụ đã thực hiện trước khi tạo hóa đơn.</p>
+        </div>
+        <a class="billing-button billing-button--secondary" href="{% url 'billing:dashboard' %}">← Quay lại thu ngân</a>
+    </header>
 
-<div class="card p-3 mb-3">
-  <div class="row">
-    <div class="col-md-6">
-      <strong>Bệnh nhân:</strong> {{ patient.full_name }} ({{ patient.code }})<br>
-      <strong>SĐT:</strong> {{ patient.phone }}
-    </div>
-    <div class="col-md-6">
-      <strong>Ngày khám:</strong> {{ exam.queue_date|date:"d/m/Y" }}<br>
-      <strong>Bác sĩ:</strong> {{ exam.appointment.doctor.full_name }}<br>
-      <strong>Chẩn đoán:</strong> {{ exam.diagnosis|default:"—" }}
-    </div>
-  </div>
+    <section class="billing-panel billing-exam-summary" aria-labelledby="exam-summary-title">
+        <div class="billing-section-heading"><div><span class="billing-eyebrow">THÔNG TIN PHIẾU KHÁM</span><h2 id="exam-summary-title">{{ patient.full_name }}</h2></div><span class="billing-status">{{ exam.get_status_display }}</span></div>
+        <dl class="billing-detail-grid">
+            <div><dt>Mã hồ sơ</dt><dd>{{ patient.code }}</dd></div>
+            <div><dt>Số điện thoại</dt><dd>{{ patient.phone }}</dd></div>
+            <div><dt>Ngày khám</dt><dd>{{ exam.queue_date|date:"d/m/Y" }}</dd></div>
+            <div><dt>Bác sĩ</dt><dd>{{ exam.appointment.doctor.full_name }}</dd></div>
+            <div class="billing-detail-grid__wide"><dt>Chẩn đoán</dt><dd>{{ exam.diagnosis|default:"—" }}</dd></div>
+        </dl>
+    </section>
+
+    <section class="billing-panel" aria-labelledby="exam-services-title">
+        <div class="billing-section-heading"><div><span class="billing-eyebrow">CHI TIẾT ĐIỀU TRỊ</span><h2 id="exam-services-title">Dịch vụ đã thực hiện</h2></div></div>
+        <div class="billing-table-wrap">
+            <table class="billing-table">
+                <thead><tr><th>Dịch vụ</th><th>Vị trí răng</th><th>Đơn giá</th><th>Số lượng</th><th>Thành tiền</th></tr></thead>
+                <tbody>
+                    {% for item in exam_services %}
+                        <tr>
+                            <td data-label="Dịch vụ"><strong>{{ item.service.name }}</strong></td>
+                            <td data-label="Vị trí răng">{{ item.tooth_position|default:"—" }}</td>
+                            <td data-label="Đơn giá">{{ item.unit_price|floatformat:0 }} VNĐ</td>
+                            <td data-label="Số lượng">{{ item.quantity }}</td>
+                            <td data-label="Thành tiền"><strong>{{ item.line_total|floatformat:0 }} VNĐ</strong></td>
+                        </tr>
+                    {% empty %}
+                        <tr><td class="billing-table__empty" colspan="5">Phiếu khám chưa có dịch vụ điều trị.</td></tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot><tr><th colspan="4">Tạm tính ban đầu</th><th>{{ estimated_total|floatformat:0 }} VNĐ</th></tr></tfoot>
+            </table>
+        </div>
+    </section>
+
+    <section class="billing-panel billing-create-actions" aria-labelledby="create-invoice-title">
+        <div class="billing-create-total"><span>Tổng tạm tính</span><strong>{{ estimated_total|floatformat:0 }} <small>VNĐ</small></strong></div>
+        <form method="post" class="billing-create-form">
+            {% csrf_token %}
+            <h2 id="create-invoice-title">Ghi chú và xác nhận</h2>
+            <div class="billing-field">
+                {{ form.note.label_tag }}
+                {{ form.note }}
+                {% if form.note.errors %}<div class="billing-field__errors">{{ form.note.errors }}</div>{% endif %}
+            </div>
+            <div class="billing-form-actions">
+                <button type="submit" class="billing-button billing-button--primary">Xác nhận tạo hóa đơn</button>
+                <a href="{% url 'billing:dashboard' %}" class="billing-button billing-button--plain">Hủy bỏ</a>
+            </div>
+        </form>
+    </section>
 </div>
-
-<h4>Dịch vụ điều trị đã thực hiện</h4>
-<table class="table table-bordered mb-3">
-  <thead>
-    <tr>
-      <th>Dịch vụ</th>
-      <th>Vị trí răng</th>
-      <th>Đơn giá</th>
-      <th>Số lượng</th>
-      <th>Thành tiền</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for s in exam_services %}
-    <tr>
-      <td>{{ s.service.name }}</td>
-      <td>{{ s.tooth_position|default:"—" }}</td>
-      <td>{{ s.unit_price|floatformat:0 }} VNĐ</td>
-      <td>{{ s.quantity }}</td>
-      <td>{{ s.line_total|floatformat:0 }} VNĐ</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-  <tfoot>
-    <tr>
-      <th colspan="4" class="text-end">Tạm tính ban đầu:</th>
-      <th>{{ estimated_total|floatformat:0 }} VNĐ</th>
-    </tr>
-  </tfoot>
-</table>
-
-<form method="post">
-  {% csrf_token %}
-  <div class="mb-3">
-    {{ form.note.label_tag }}
-    {{ form.note }}
-  </div>
-  <button type="submit" class="btn btn-primary">Xác nhận tạo hóa đơn</button>
-  <a href="{% url 'billing:dashboard' %}" class="btn btn-secondary">Hủy bỏ</a>
-</form>
 {% endblock %}

@@ -78,6 +78,9 @@ class StaffLoginView(auth_views.LoginView):
         if self.request.user.role == User.Role.CASHIER:
             return reverse("billing:dashboard")
 
+        if self.request.user.role in (User.Role.MANAGER, User.Role.ADMIN):
+            return reverse("core:manager_dashboard")
+
         return super().get_success_url()
 
 

@@ -38,10 +38,16 @@ class BillingAndReportsTestCase(TestCase):
             gender="male", phone="0904444444", email="ql@test.vn", address="DN",
             hire_date=datetime.date(2021, 1, 1), job_title="manager",
         )
+        self.admin_emp = Employee.objects.create(
+            code="AD01", full_name="Quan Tri", dob=datetime.date(1987, 1, 1),
+            gender="male", phone="0905555555", email="ad@test.vn", address="DN",
+            hire_date=datetime.date(2021, 1, 1), job_title="admin",
+        )
 
         self.cashier = User.objects.create_user(login_id="cashier1", password="123", role="cashier", employee=self.cashier_emp)
         self.receptionist = User.objects.create_user(login_id="recep1", password="123", role="receptionist", employee=self.recep_emp)
         self.manager = User.objects.create_user(login_id="manager1", password="123", role="manager", employee=self.mgr_emp)
+        self.admin = User.objects.create_user(login_id="admin1", password="123", role="admin", employee=self.admin_emp)
 
         self.patient = Patient.objects.create(
             full_name="Nguyen Van B", dob=datetime.date(1992, 5, 10),
@@ -229,3 +235,188 @@ class BillingAndReportsTestCase(TestCase):
             resolve(reverse("reports:index")).func,
             resolve(reverse("reports:dashboard")).func,
         )
+
+    def create_unpaid_invoice(self):
+        self.exam.status = Examination.Status.COMPLETED
+        self.exam.save(update_fields=["status"])
+        return create_invoice(self.exam, self.cashier)
+
+    def test_17_billing_dashboard_and_list_render_staff_shell_for_allowed_roles(self):
+        staff = (
+            (self.receptionist, self.recep_emp),
+            (self.cashier, self.cashier_emp),
+            (self.manager, self.mgr_emp),
+            (self.admin, self.admin_emp),
+        )
+        for user, employee in staff:
+            with self.subTest(role=user.role):
+                self.client.force_login(user)
+                for url_name in ("billing:dashboard", "billing:invoice_list"):
+                    response = self.client.get(reverse(url_name))
+                    self.assertEqual(response.status_code, 200)
+                    self.assertContains(response, employee.full_name)
+                    self.assertContains(response, employee.get_job_title_display())
+                    self.assertContains(
+                        response,
+                        f'class="receptionist-dashboard__brand" href="{reverse("billing:dashboard")}"',
+                    )
+                    if url_name == "billing:dashboard":
+                        self.assertContains(
+                            response,
+                            f'href="{reverse("billing:invoice_list")}"',
+                        )
+                    else:
+                        self.assertContains(
+                            response,
+                            f'action="{reverse("billing:invoice_list")}"',
+                        )
+                    if user == self.cashier:
+                        self.assertContains(response, "Thu ngân")
+                        self.assertContains(response, "Báo cáo")
+                    elif user == self.receptionist:
+                        self.assertContains(response, "Quản lý lịch hẹn")
+                    elif user == self.manager:
+                        self.assertContains(response, "Tổng quan")
+
+    def test_18_invoice_create_detail_and_print_pages_render(self):
+        self.exam.status = Examination.Status.COMPLETED
+        self.exam.save(update_fields=["status"])
+        self.client.force_login(self.cashier)
+        create_response = self.client.get(
+            reverse("billing:invoice_create", args=[self.exam.pk]),
+        )
+        self.assertEqual(create_response.status_code, 200)
+        self.assertContains(create_response, self.patient.full_name)
+        self.assertContains(create_response, "100000 VNĐ")
+        self.assertContains(create_response, "Xác nhận tạo hóa đơn")
+        self.assertContains(
+            create_response,
+            f'class="receptionist-dashboard__brand" href="{reverse("billing:dashboard")}"',
+        )
+
+        dashboard_response = self.client.get(reverse("billing:dashboard"))
+        self.assertContains(dashboard_response, "Phiếu khám chờ lập hóa đơn")
+        self.assertContains(dashboard_response, self.patient.full_name)
+        self.assertContains(
+            dashboard_response,
+            reverse("billing:invoice_create", args=[self.exam.pk]),
+        )
+
+        invoice = create_invoice(self.exam, self.cashier)
+        filtered_list_response = self.client.get(
+            reverse("billing:invoice_list"),
+            {"status": Invoice.Status.UNPAID, "q": invoice.code},
+        )
+        self.assertEqual(filtered_list_response.status_code, 200)
+        self.assertContains(filtered_list_response, invoice.code)
+        detail_response = self.client.get(
+            reverse("billing:invoice_detail", args=[invoice.pk]),
+        )
+        self.assertEqual(detail_response.status_code, 200)
+        self.assertContains(detail_response, invoice.code)
+        self.assertContains(detail_response, "Thanh toán và hoàn tiền")
+        self.assertContains(detail_response, 'name="action" value="pay"')
+
+        print_response = self.client.get(
+            reverse("billing:invoice_print", args=[invoice.pk]),
+        )
+        self.assertEqual(print_response.status_code, 200)
+        self.assertTemplateUsed(print_response, "billing/invoice_print.html")
+        self.assertContains(print_response, invoice.patient.full_name)
+        self.assertContains(print_response, "billing-print__actions")
+        self.assertNotContains(print_response, "receptionist-dashboard__nav")
+
+    def test_19_billing_forms_are_rendered_only_for_roles_with_permission(self):
+        invoice = self.create_unpaid_invoice()
+
+        role_expectations = (
+            (self.cashier, True, False, True),
+            (self.receptionist, False, False, True),
+            (self.manager, False, True, True),
+            (self.admin, False, False, False),
+        )
+        for user, can_pay, can_manage, can_add_item in role_expectations:
+            with self.subTest(role=user.role):
+                self.client.force_login(user)
+                response = self.client.get(
+                    reverse("billing:invoice_detail", args=[invoice.pk]),
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    "name=\"action\" value=\"pay\"" in response.content.decode(),
+                    can_pay,
+                )
+                self.assertEqual(
+                    "name=\"action\" value=\"discount\"" in response.content.decode(),
+                    can_manage,
+                )
+                self.assertEqual(
+                    "name=\"action\" value=\"cancel_refund\"" in response.content.decode(),
+                    can_manage,
+                )
+                self.assertEqual(
+                    "name=\"action\" value=\"add_item\"" in response.content.decode(),
+                    can_add_item,
+                )
+
+    def test_20_cashier_payment_post_keeps_single_full_payment_flow(self):
+        invoice = self.create_unpaid_invoice()
+        self.client.force_login(self.cashier)
+
+        response = self.client.post(
+            reverse("billing:invoice_detail", args=[invoice.pk]),
+            {
+                "action": "pay",
+                "method": Payment.Method.TRANSFER,
+                "reference_no": "BANK-REF-01",
+                "note": "Đã nhận đủ",
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("billing:invoice_detail", args=[invoice.pk]),
+            fetch_redirect_response=False,
+        )
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.Status.PAID)
+        payment = invoice.payments.get(type=Payment.Type.PAYMENT)
+        self.assertEqual(payment.amount, invoice.total)
+        self.assertEqual(payment.method, Payment.Method.TRANSFER)
+
+    def test_21_cashier_cannot_post_manager_discount_or_cancel_actions(self):
+        invoice = self.create_unpaid_invoice()
+        self.client.force_login(self.cashier)
+        detail_url = reverse("billing:invoice_detail", args=[invoice.pk])
+
+        discount_response = self.client.post(
+            detail_url,
+            {
+                "action": "discount",
+                "discount_amount": "1000",
+                "discount_reason": "Không được phép",
+            },
+        )
+        self.assertEqual(discount_response.status_code, 200)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.discount_amount, Decimal("0"))
+
+        cancel_response = self.client.post(
+            detail_url,
+            {"action": "cancel_refund", "reason": "Không được phép"},
+        )
+        self.assertEqual(cancel_response.status_code, 200)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.Status.UNPAID)
+        self.assertEqual(invoice.payments.count(), 0)
+
+    def test_22_admin_cannot_open_invoice_creation_route(self):
+        self.exam.status = Examination.Status.COMPLETED
+        self.exam.save(update_fields=["status"])
+        self.client.force_login(self.admin)
+
+        response = self.client.get(
+            reverse("billing:invoice_create", args=[self.exam.pk]),
+        )
+
+        self.assertEqual(response.status_code, 403)
