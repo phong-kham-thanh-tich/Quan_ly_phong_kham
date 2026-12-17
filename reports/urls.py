@@ -2,4 +2,8 @@ from django.urls import path
 from . import views
 
 app_name = "reports"
-urlpatterns = [path("", views.index, name="index")]
+
+urlpatterns = [
+    path("", views.dashboard, name="dashboard"),
+    path("index/", views.dashboard, name="index"),
+]
