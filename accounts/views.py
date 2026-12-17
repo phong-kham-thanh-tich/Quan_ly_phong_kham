@@ -60,11 +60,15 @@ class StaffLoginView(auth_views.LoginView):
     redirect_authenticated_user = True
 
     def get_success_url(self):
-        if (
-            self.request.user.role == User.Role.RECEPTIONIST
-            and not self.get_redirect_url()
-        ):
+        redirect_url = self.get_redirect_url()
+        if redirect_url:
+            return redirect_url
+
+        if self.request.user.role == User.Role.RECEPTIONIST:
             return reverse("core:receptionist_dashboard")
+
+        if self.request.user.role == User.Role.DOCTOR:
+            return reverse("examinations:queue")
 
         return super().get_success_url()
 

@@ -168,3 +168,71 @@ class EmployeeAccountLockTests(TestCase):
         response = self.client.get(reverse("accounts:staff_login"))
 
         self.assertEqual(response.status_code, 302)
+
+    def test_receptionist_login_redirects_to_dashboard(self):
+        response = self.client.post(
+            reverse("accounts:staff_login"),
+            {
+                "username": self.user.login_id,
+                "password": "Test@12345",
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("core:receptionist_dashboard"),
+            fetch_redirect_response=False,
+        )
+
+    def test_doctor_login_redirects_to_examination_queue(self):
+        doctor_employee = Employee.objects.create(
+            code="EMP-DOCTOR-LOGIN",
+            full_name="Bac si kiem thu",
+            dob=date(1980, 1, 1),
+            gender=Employee.Gender.MALE,
+            phone="0904444444",
+            email="doctor.login@test.local",
+            address="Da Nang",
+            hire_date=date(2020, 1, 1),
+            job_title=Employee.JobTitle.DOCTOR,
+            specialty="Nha khoa tong quat",
+            license_no="CCHN-DOCTOR-LOGIN",
+        )
+        doctor = User.objects.create_user(
+            login_id="doctor_login",
+            password="Test@12345",
+            role=User.Role.DOCTOR,
+            employee=doctor_employee,
+        )
+
+        response = self.client.post(
+            reverse("accounts:staff_login"),
+            {
+                "username": doctor.login_id,
+                "password": "Test@12345",
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("examinations:queue"),
+            fetch_redirect_response=False,
+        )
+
+    def test_next_parameter_takes_precedence_over_role_redirect(self):
+        next_url = reverse("core:home")
+
+        response = self.client.post(
+            reverse("accounts:staff_login"),
+            {
+                "username": self.user.login_id,
+                "password": "Test@12345",
+                "next": next_url,
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            next_url,
+            fetch_redirect_response=False,
+        )
