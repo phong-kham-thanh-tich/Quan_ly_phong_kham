@@ -6,6 +6,7 @@ app_name = "examinations"
 urlpatterns = [
     # EXM-01 & EXM-03: Hàng đợi khám bệnh trong ngày & Check-in
     path("", views.queue_view, name="queue"),
+    path("queue/", views.queue_view, name="index"),
     path("checkin/<int:appointment_id>/", views.checkin_view, name="checkin"),
 
     # EXM-02, EXM-04, EXM-05: Chi tiết phiếu khám, cập nhật lâm sàng & chỉ định dịch vụ

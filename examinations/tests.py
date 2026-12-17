@@ -565,3 +565,16 @@ class ExaminationViewAndRoutingTests(TestCase):
         self.assertEqual(res_queue_rec.status_code, 200)
         self.assertIn(exam, res_queue_rec.context["examinations"])
         self.assertEqual(self.client.get(detail_url).status_code, 200)
+
+    def test_index_and_queue_url_aliases_work(self):
+        self.client.force_login(self.receptionist_user)
+
+        queue_url = reverse("examinations:queue")
+        index_url = reverse("examinations:index")
+
+        res_queue = self.client.get(queue_url)
+        res_index = self.client.get(index_url)
+
+        self.assertEqual(res_queue.status_code, 200)
+        self.assertEqual(res_index.status_code, 200)
+        self.assertEqual(res_queue.resolver_match.func, res_index.resolver_match.func)
