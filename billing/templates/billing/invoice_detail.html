@@ -1,177 +1,149 @@
-{% extends "base.html" %}
-{% block title %}Chi tiết hóa đơn {{ invoice.code }}{% endblock %}
+{% extends "billing/base_billing.html" %}
+
+{% block title %}Hóa đơn {{ invoice.code }} | Nha khoa Thành Tích{% endblock %}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h2>Hóa đơn {{ invoice.code }} — <span class="badge bg-info text-dark">{{ invoice.get_status_display }}</span></h2>
-  <div>
-    <a href="{% url 'billing:invoice_print' invoice.pk %}" target="_blank" class="btn btn-dark">In hóa đơn</a>
-    <a href="{% url 'billing:invoice_list' %}" class="btn btn-outline-secondary">Danh sách</a>
-  </div>
+<div class="billing-page billing-invoice-detail">
+    <header class="billing-page__intro billing-page__intro--detail">
+        <div>
+            <span class="billing-eyebrow">CHI TIẾT THANH TOÁN</span>
+            <h1>Hóa đơn {{ invoice.code }}</h1>
+            <span class="billing-status {% if invoice.status == 'UNPAID' %}billing-status--unpaid{% elif invoice.status == 'PAID' %}billing-status--paid{% elif invoice.status == 'REFUNDED' %}billing-status--refunded{% else %}billing-status--cancelled{% endif %}">{{ invoice.get_status_display }}</span>
+        </div>
+        <div class="billing-page__actions">
+            <a class="billing-button billing-button--primary" href="{% url 'billing:invoice_print' invoice.pk %}" target="_blank" rel="noopener">In hóa đơn</a>
+            <a class="billing-button billing-button--secondary" href="{% url 'billing:invoice_list' %}">Danh sách</a>
+        </div>
+    </header>
+
+    {% if invoice.reissue_of %}
+        <div class="billing-alert billing-alert--warning">Hóa đơn này thay thế cho hóa đơn <a href="{% url 'billing:invoice_detail' invoice.reissue_of.pk %}">{{ invoice.reissue_of.code }}</a>.</div>
+    {% endif %}
+    {% if invoice.reissued_invoice %}
+        <div class="billing-alert billing-alert--info">Hóa đơn này đã được thay thế bởi hóa đơn <a href="{% url 'billing:invoice_detail' invoice.reissued_invoice.pk %}">{{ invoice.reissued_invoice.code }}</a>.</div>
+    {% endif %}
+    {% if invoice.status == "CANCELLED" or invoice.status == "REFUNDED" %}
+        <div class="billing-alert billing-alert--danger"><strong>{{ invoice.get_status_display }}:</strong> {{ invoice.cancel_reason }} <span>Thực hiện bởi {{ invoice.cancelled_by }} lúc {{ invoice.cancelled_at|date:"d/m/Y H:i" }}</span></div>
+    {% endif %}
+
+    <section class="billing-panel" aria-labelledby="invoice-information-title">
+        <div class="billing-section-heading"><div><span class="billing-eyebrow">THÔNG TIN HÓA ĐƠN</span><h2 id="invoice-information-title">Thông tin bệnh nhân và lượt khám</h2></div></div>
+        <div class="billing-detail-grid">
+            <div><dt>Bệnh nhân</dt><dd>{{ invoice.patient.full_name }} <small>({{ invoice.patient.code }})</small></dd></div>
+            <div><dt>Số điện thoại</dt><dd>{{ invoice.patient.phone }}</dd></div>
+            <div><dt>Địa chỉ</dt><dd>{{ invoice.patient.address|default:"—" }}</dd></div>
+            <div><dt>Lượt khám</dt><dd>#{{ invoice.examination.queue_number }} · {{ invoice.examination.queue_date|date:"d/m/Y" }}</dd></div>
+            <div><dt>Người lập hóa đơn</dt><dd>{{ invoice.created_by }} · {{ invoice.created_at|date:"d/m/Y H:i" }}</dd></div>
+            <div><dt>Ghi chú</dt><dd>{{ invoice.note|default:"—" }}</dd></div>
+        </div>
+    </section>
+
+    <section class="billing-panel" aria-labelledby="invoice-items-title">
+        <div class="billing-section-heading"><div><span class="billing-eyebrow">DỊCH VỤ ĐIỀU TRỊ</span><h2 id="invoice-items-title">Chi tiết dịch vụ</h2></div></div>
+        <div class="billing-table-wrap">
+            <table class="billing-table">
+                <thead><tr><th>Dịch vụ</th><th>Vị trí răng</th><th>Đơn giá</th><th>Số lượng</th><th>Thành tiền</th></tr></thead>
+                <tbody>
+                    {% for item in items %}
+                        <tr>
+                            <td data-label="Dịch vụ"><strong>{{ item.service_name }}</strong></td>
+                            <td data-label="Vị trí răng">{{ item.tooth_codes|default:"—" }}</td>
+                            <td data-label="Đơn giá">{{ item.unit_price|floatformat:0 }} VNĐ</td>
+                            <td data-label="Số lượng">{{ item.quantity }}</td>
+                            <td data-label="Thành tiền"><strong>{{ item.amount|floatformat:0 }} VNĐ</strong></td>
+                        </tr>
+                    {% empty %}<tr><td class="billing-table__empty" colspan="5">Hóa đơn chưa có dịch vụ.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="billing-totals">
+            <div><span>Tạm tính</span><strong>{{ invoice.subtotal|floatformat:0 }} VNĐ</strong></div>
+            <div><span>Giảm giá{% if invoice.discount_reason %} · {{ invoice.discount_reason }}{% endif %}</span><strong>−{{ invoice.discount_amount|floatformat:0 }} VNĐ</strong></div>
+            <div class="billing-totals__grand"><span>Tổng thanh toán</span><strong>{{ invoice.total|floatformat:0 }} VNĐ</strong></div>
+        </div>
+    </section>
+
+    {% if invoice.status == "UNPAID" %}
+        <section class="billing-action-grid" aria-label="Thao tác hóa đơn">
+            {% if request.user.role == "cashier" %}
+                <article class="billing-action-card billing-action-card--payment">
+                    <span class="billing-eyebrow">THANH TOÁN</span>
+                    <h2>Thu đủ {{ invoice.total|floatformat:0 }} VNĐ</h2>
+                    <p>Ghi nhận một giao dịch thanh toán đủ tổng tiền hóa đơn.</p>
+                    <form method="post" class="billing-form">
+                        {% csrf_token %}<input type="hidden" name="action" value="pay">
+                        <div class="billing-field">{{ payment_form.method.label_tag }}{{ payment_form.method }}{% if payment_form.method.errors %}<div class="billing-field__errors">{{ payment_form.method.errors }}</div>{% endif %}</div>
+                        <div class="billing-field">{{ payment_form.reference_no.label_tag }}{{ payment_form.reference_no }}{% if payment_form.reference_no.errors %}<div class="billing-field__errors">{{ payment_form.reference_no.errors }}</div>{% endif %}</div>
+                        <div class="billing-field">{{ payment_form.note.label_tag }}{{ payment_form.note }}{% if payment_form.note.errors %}<div class="billing-field__errors">{{ payment_form.note.errors }}</div>{% endif %}</div>
+                        <button class="billing-button billing-button--primary billing-button--full" type="submit">Xác nhận đã thu đủ tiền</button>
+                    </form>
+                </article>
+            {% endif %}
+
+            {% if request.user.role == "cashier" or request.user.role == "receptionist" or request.user.role == "manager" %}
+                <article class="billing-action-card">
+                    <span class="billing-eyebrow">CẬP NHẬT DỊCH VỤ</span>
+                    <h2>Thêm dịch vụ phát sinh</h2>
+                    <p>Chỉ chọn dịch vụ đang hoạt động trong danh mục.</p>
+                    <form method="post" class="billing-form">
+                        {% csrf_token %}<input type="hidden" name="action" value="add_item">
+                        <div class="billing-field">{{ item_form.service.label_tag }}{{ item_form.service }}{% if item_form.service.errors %}<div class="billing-field__errors">{{ item_form.service.errors }}</div>{% endif %}</div>
+                        <div class="billing-field">{{ item_form.quantity.label_tag }}{{ item_form.quantity }}{% if item_form.quantity.errors %}<div class="billing-field__errors">{{ item_form.quantity.errors }}</div>{% endif %}</div>
+                        <div class="billing-field">{{ item_form.tooth_codes.label_tag }}{{ item_form.tooth_codes }}{% if item_form.tooth_codes.errors %}<div class="billing-field__errors">{{ item_form.tooth_codes.errors }}</div>{% endif %}</div>
+                        <button class="billing-button billing-button--secondary" type="submit">Thêm dịch vụ</button>
+                    </form>
+                </article>
+            {% endif %}
+
+            {% if request.user.role == "manager" %}
+                <article class="billing-action-card billing-action-card--management">
+                    <span class="billing-eyebrow">QUẢN LÝ</span>
+                    <h2>Duyệt giảm giá</h2>
+                    <form method="post" class="billing-form">
+                        {% csrf_token %}<input type="hidden" name="action" value="discount">
+                        <div class="billing-field">{{ discount_form.discount_amount.label_tag }}{{ discount_form.discount_amount }}{% if discount_form.discount_amount.errors %}<div class="billing-field__errors">{{ discount_form.discount_amount.errors }}</div>{% endif %}</div>
+                        <div class="billing-field">{{ discount_form.discount_reason.label_tag }}{{ discount_form.discount_reason }}{% if discount_form.discount_reason.errors %}<div class="billing-field__errors">{{ discount_form.discount_reason.errors }}</div>{% endif %}</div>
+                        <button class="billing-button billing-button--gold" type="submit">Áp dụng giảm giá</button>
+                    </form>
+                </article>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    {% if request.user.role == "manager" and invoice.status == "UNPAID" or request.user.role == "manager" and invoice.status == "PAID" %}
+        <section class="billing-action-card billing-action-card--danger" aria-labelledby="cancel-refund-title">
+            <span class="billing-eyebrow">QUẢN LÝ HÓA ĐƠN</span>
+            <h2 id="cancel-refund-title">Hủy hoặc hoàn tiền</h2>
+            <p>Thao tác này được ghi nhận trong lịch sử hóa đơn.</p>
+            <form method="post" class="billing-form billing-form--inline">
+                {% csrf_token %}<input type="hidden" name="action" value="cancel_refund">
+                <div class="billing-field">{{ cancel_form.reason.label_tag }}{{ cancel_form.reason }}{% if cancel_form.reason.errors %}<div class="billing-field__errors">{{ cancel_form.reason.errors }}</div>{% endif %}</div>
+                <div class="billing-field billing-field--checkbox">{{ cancel_form.reissue }}{{ cancel_form.reissue.label_tag }}</div>
+                <button class="billing-button billing-button--danger" type="submit">Xác nhận hủy / hoàn tiền</button>
+            </form>
+        </section>
+    {% endif %}
+
+    <section class="billing-panel" aria-labelledby="payment-history-title">
+        <div class="billing-section-heading"><div><span class="billing-eyebrow">LỊCH SỬ GIAO DỊCH</span><h2 id="payment-history-title">Thanh toán và hoàn tiền</h2></div></div>
+        <div class="billing-table-wrap">
+            <table class="billing-table">
+                <thead><tr><th>Thời gian</th><th>Loại giao dịch</th><th>Số tiền</th><th>Phương thức</th><th>Mã tham chiếu</th><th>Người thực hiện</th><th>Ghi chú</th></tr></thead>
+                <tbody>
+                    {% for payment in payments %}
+                        <tr>
+                            <td data-label="Thời gian">{{ payment.paid_at|date:"d/m/Y H:i" }}</td>
+                            <td data-label="Loại giao dịch"><span class="billing-status {% if payment.type == 'payment' %}billing-status--paid{% else %}billing-status--refunded{% endif %}">{{ payment.get_type_display }}</span></td>
+                            <td data-label="Số tiền"><strong>{{ payment.amount|floatformat:0 }} VNĐ</strong></td>
+                            <td data-label="Phương thức">{{ payment.get_method_display }}</td>
+                            <td data-label="Mã tham chiếu">{{ payment.reference_no|default:"—" }}</td>
+                            <td data-label="Người thực hiện">{{ payment.received_by }}</td>
+                            <td data-label="Ghi chú">{{ payment.note|default:"—" }}</td>
+                        </tr>
+                    {% empty %}<tr><td class="billing-table__empty" colspan="7">Chưa có giao dịch thanh toán hoặc hoàn tiền.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 </div>
-
-{% if invoice.reissue_of %}
-<div class="alert alert-warning">
-  Hóa đơn này được lập thay thế cho hóa đơn gốc:
-  <a href="{% url 'billing:invoice_detail' invoice.reissue_of.pk %}">{{ invoice.reissue_of.code }}</a>
-</div>
-{% endif %}
-
-{% if invoice.reissued_invoice %}
-<div class="alert alert-info">
-  Hóa đơn này đã được thay thế bởi hóa đơn mới:
-  <a href="{% url 'billing:invoice_detail' invoice.reissued_invoice.pk %}">{{ invoice.reissued_invoice.code }}</a>
-</div>
-{% endif %}
-
-{% if invoice.status == "CANCELLED" or invoice.status == "REFUNDED" %}
-<div class="alert alert-danger">
-  <strong>Lý do {{ invoice.get_status_display }}:</strong> {{ invoice.cancel_reason }}
-  (Thực hiện bởi {{ invoice.cancelled_by }} lúc {{ invoice.cancelled_at|date:"d/m/Y H:i" }})
-</div>
-{% endif %}
-
-<div class="card p-3 mb-3">
-  <div class="row">
-    <div class="col-md-6">
-      <strong>Bệnh nhân:</strong> {{ invoice.patient.full_name }} ({{ invoice.patient.code }})<br>
-      <strong>Số điện thoại:</strong> {{ invoice.patient.phone }}<br>
-      <strong>Địa chỉ:</strong> {{ invoice.patient.address|default:"—" }}
-    </div>
-    <div class="col-md-6">
-      <strong>Lượt khám:</strong> #{{ invoice.examination.queue_number }} ({{ invoice.examination.queue_date|date:"d/m/Y" }})<br>
-      <strong>Người lập HĐ:</strong> {{ invoice.created_by }} lúc {{ invoice.created_at|date:"d/m/Y H:i" }}<br>
-      <strong>Ghi chú:</strong> {{ invoice.note|default:"—" }}
-    </div>
-  </div>
-</div>
-
-<h4>Chi tiết dịch vụ</h4>
-<table class="table table-bordered mb-3">
-  <thead>
-    <tr>
-      <th>Tên dịch vụ</th>
-      <th>Vị trí răng</th>
-      <th>Đơn giá</th>
-      <th>Số lượng</th>
-      <th>Thành tiền</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for item in items %}
-    <tr>
-      <td>{{ item.service_name }}</td>
-      <td>{{ item.tooth_codes|default:"—" }}</td>
-      <td>{{ item.unit_price|floatformat:0 }} VNĐ</td>
-      <td>{{ item.quantity }}</td>
-      <td>{{ item.amount|floatformat:0 }} VNĐ</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-  <tfoot>
-    <tr>
-      <th colspan="4" class="text-end">Tạm tính:</th>
-      <td>{{ invoice.subtotal|floatformat:0 }} VNĐ</td>
-    </tr>
-    <tr>
-      <th colspan="4" class="text-end">Giảm giá {% if invoice.discount_reason %}({{ invoice.discount_reason }}){% endif %}:</th>
-      <td>-{{ invoice.discount_amount|floatformat:0 }} VNĐ</td>
-    </tr>
-    <tr>
-      <th colspan="4" class="text-end fs-5">Tổng thanh toán:</th>
-      <th class="fs-5 text-danger">{{ invoice.total|floatformat:0 }} VNĐ</th>
-    </tr>
-  </tfoot>
-</table>
-
-{% if invoice.status == "UNPAID" %}
-<div class="row g-3 mb-4">
-  {% if request.user.role == "cashier" %}
-  <div class="col-md-6">
-    <div class="card p-3 border-success">
-      <h5 class="text-success">Thu tiền bệnh nhân ({{ invoice.total|floatformat:0 }} VNĐ)</h5>
-      <form method="post">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="pay">
-        {{ payment_form.as_p }}
-        <button type="submit" class="btn btn-success w-100">Xác nhận đã thu đủ tiền</button>
-      </form>
-    </div>
-  </div>
-  {% endif %}
-
-  <div class="col-md-6">
-    <div class="card p-3">
-      <h5>Thêm dịch vụ phát sinh</h5>
-      <form method="post">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="add_item">
-        {{ item_form.as_p }}
-        <button type="submit" class="btn btn-outline-primary">Thêm dịch vụ</button>
-      </form>
-    </div>
-  </div>
-</div>
-{% endif %}
-
-{% if request.user.role == "manager" %}
-<div class="row g-3 mb-4">
-  {% if invoice.status == "UNPAID" %}
-  <div class="col-md-6">
-    <div class="card p-3">
-      <h5>Quản lý duyệt giảm giá</h5>
-      <form method="post">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="discount">
-        {{ discount_form.as_p }}
-        <button type="submit" class="btn btn-warning">Áp dụng giảm giá</button>
-      </form>
-    </div>
-  </div>
-  {% endif %}
-
-  {% if invoice.status == "UNPAID" or invoice.status == "PAID" %}
-  <div class="col-md-6">
-    <div class="card p-3 border-danger">
-      <h5 class="text-danger">Quản lý hủy / hoàn tiền hóa đơn</h5>
-      <form method="post">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="cancel_refund">
-        {{ cancel_form.as_p }}
-        <button type="submit" class="btn btn-danger">Xác nhận hủy / hoàn tiền</button>
-      </form>
-    </div>
-  </div>
-  {% endif %}
-</div>
-{% endif %}
-
-<h4>Lịch sử giao dịch thanh toán / hoàn tiền</h4>
-<table class="table table-bordered">
-  <thead>
-    <tr>
-      <th>Thời gian</th>
-      <th>Loại giao dịch</th>
-      <th>Số tiền</th>
-      <th>Phương thức</th>
-      <th>Mã tham chiếu</th>
-      <th>Người thực hiện</th>
-      <th>Ghi chú</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for p in payments %}
-    <tr>
-      <td>{{ p.paid_at|date:"d/m/Y H:i" }}</td>
-      <td>{{ p.get_type_display }}</td>
-      <td>{{ p.amount|floatformat:0 }} VNĐ</td>
-      <td>{{ p.get_method_display }}</td>
-      <td>{{ p.reference_no|default:"—" }}</td>
-      <td>{{ p.received_by }}</td>
-      <td>{{ p.note|default:"—" }}</td>
-    </tr>
-    {% empty %}
-    <tr><td colspan="7" class="text-center text-muted">Chưa có giao dịch thanh toán nào.</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
 {% endblock %}

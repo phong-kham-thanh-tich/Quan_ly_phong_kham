@@ -38,6 +38,7 @@
                         <a href="{% url 'billing:dashboard' %}">Hóa đơn</a>
                         <a href="{% url 'reports:dashboard' %}">Báo cáo</a>
                     {% elif employee.job_title == "manager" or employee.job_title == "admin" %}
+                        <a href="{% url 'core:manager_dashboard' %}" {% if request.resolver_match.view_name == "core:manager_dashboard" %}aria-current="page"{% endif %}>Tổng quan</a>
                         <a href="{% url 'appointments:staff_list' %}">Quản lý lịch hẹn</a>
                         <a href="{% url 'examinations:queue' %}">Hàng đợi khám</a>
                         <a href="{% url 'patients:index' %}">Bệnh nhân</a>

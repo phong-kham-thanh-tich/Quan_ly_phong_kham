@@ -33,6 +33,7 @@
             <a href="{% url 'billing:dashboard' %}">Hóa đơn</a>
             <a href="{% url 'reports:dashboard' %}">Báo cáo</a>
         {% elif user.role == "manager" or user.role == "admin" %}
+            <a href="{% url 'core:manager_dashboard' %}">Tổng quan</a>
             <a href="{% url 'appointments:staff_list' %}">Quản lý lịch hẹn</a>
             <a href="{% url 'examinations:queue' %}">Hàng đợi khám</a>
             <a href="{% url 'patients:index' %}">Bệnh nhân</a>

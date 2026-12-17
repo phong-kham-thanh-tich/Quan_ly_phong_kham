@@ -55,6 +55,7 @@ def dashboard(request):
     )
 
     context = {
+        "employee": request.user.employee,
         "pending_exams": pending_exams,
         "unpaid_invoices": unpaid_invoices,
         "net_revenue_today": collected_today - refunded_today,
@@ -81,6 +82,7 @@ def invoice_list(request):
         )
 
     return render(request, "billing/invoice_list.html", {
+        "employee": request.user.employee,
         "invoices": invoices,
         "status_choices": Invoice.Status.choices,
         "current_status": status,
@@ -117,6 +119,7 @@ def invoice_create(request, examination_id):
     estimated_total = sum((s.line_total for s in exam_services), Decimal("0"))
 
     return render(request, "billing/invoice_create.html", {
+        "employee": request.user.employee,
         "exam": exam,
         "patient": exam.appointment.patient,
         "exam_services": exam_services,
@@ -208,6 +211,7 @@ def invoice_detail(request, pk):
             messages.error(request, "; ".join(exc.messages) if hasattr(exc, "messages") else str(exc))
 
     return render(request, "billing/invoice_detail.html", {
+        "employee": request.user.employee,
         "invoice": invoice,
         "items": invoice.items.select_related("service"),
         "payments": invoice.payments.select_related("received_by", "related_payment"),

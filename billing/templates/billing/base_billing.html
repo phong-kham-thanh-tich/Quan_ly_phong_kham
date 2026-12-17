@@ -1,0 +1,8 @@
+{% extends "staff_base.html" %}
+{% load static %}
+
+{% block brand_url %}{% url 'billing:dashboard' %}{% endblock %}
+{% block extra_head %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/cashier_dashboard.css' %}">
+{% endblock %}

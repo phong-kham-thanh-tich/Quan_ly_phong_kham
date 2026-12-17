@@ -1,4 +1,5 @@
 from datetime import date, datetime, time, timedelta
+from decimal import Decimal
 from types import SimpleNamespace
 
 from django.core.exceptions import PermissionDenied
@@ -7,8 +8,11 @@ from django.test import RequestFactory
 from django.urls import reverse
 from django.utils import timezone
 
+from appointments.models import Appointment
 from accounts.models import User
-from clinic.models import Employee
+from billing.models import Invoice
+from clinic.models import Employee, Service, WorkSchedule
+from examinations.models import Examination
 from patients.models import Patient
 
 
@@ -163,7 +167,7 @@ class ReceptionistDashboardTests(TestCase):
 
         self.assertRedirects(response, next_url, fetch_redirect_response=False)
 
-    def test_other_staff_role_keeps_default_redirect(self):
+    def test_manager_login_redirects_to_manager_dashboard(self):
         manager, manager_employee = self.create_staff_user(
             "manager_redirect",
             User.Role.MANAGER,
@@ -178,7 +182,7 @@ class ReceptionistDashboardTests(TestCase):
 
         self.assertRedirects(
             response,
-            reverse("core:home"),
+            reverse("core:manager_dashboard"),
             fetch_redirect_response=False,
         )
 
@@ -267,3 +271,219 @@ class ReceptionistDashboardTests(TestCase):
             f"{weekday_names[today.weekday()]}, ngày {today:%d/%m/%Y}"
         )
         self.assertContains(response, expected_date)
+
+
+class ManagerDashboardTests(TestCase):
+    password = "Test@12345"
+
+    def create_employee(self, code, job_title, status=Employee.Status.WORKING):
+        employee_fields = {
+            "code": code,
+            "full_name": f"Nhan vien {code}",
+            "dob": date(1985, 1, 1),
+            "gender": Employee.Gender.FEMALE,
+            "phone": "0901111111",
+            "email": f"{code.lower()}@manager.test.local",
+            "address": "Da Nang",
+            "hire_date": date(2020, 1, 1),
+            "job_title": job_title,
+            "status": status,
+        }
+        if job_title == Employee.JobTitle.DOCTOR:
+            employee_fields.update(
+                specialty="Nha khoa tong quat",
+                license_no=f"CCHN-{code}",
+            )
+        return Employee.objects.create(**employee_fields)
+
+    def create_staff_user(self, login_id, role, status=Employee.Status.WORKING):
+        employee = self.create_employee(
+            f"EMP-{login_id.upper()[:26]}",
+            role,
+            status=status,
+        )
+        user = User.objects.create_user(
+            login_id=login_id,
+            password=self.password,
+            role=role,
+            employee=employee,
+        )
+        return user, employee
+
+    def setUp(self):
+        self.manager, self.manager_employee = self.create_staff_user(
+            "manager_dashboard",
+            User.Role.MANAGER,
+        )
+
+    def test_manager_and_admin_can_open_dashboard_with_existing_quick_links(self):
+        admin, _ = self.create_staff_user("admin_dashboard", User.Role.ADMIN)
+        dashboard_url = reverse("core:manager_dashboard")
+        self.assertEqual(dashboard_url, "/dashboard/manager/")
+
+        link_names = (
+            "appointments:staff_list",
+            "examinations:queue",
+            "patients:index",
+            "billing:dashboard",
+            "reports:dashboard",
+            "clinic:index",
+        )
+        for user in (self.manager, admin):
+            with self.subTest(role=user.role):
+                self.client.force_login(user)
+                response = self.client.get(dashboard_url)
+
+                self.assertEqual(response.status_code, 200)
+                self.assertTemplateUsed(response, "core/manager_dashboard.html")
+                self.assertContains(response, user.employee.full_name)
+                today = timezone.localdate()
+                weekday_names = (
+                    "Thứ Hai",
+                    "Thứ Ba",
+                    "Thứ Tư",
+                    "Thứ Năm",
+                    "Thứ Sáu",
+                    "Thứ Bảy",
+                    "Chủ Nhật",
+                )
+                self.assertContains(
+                    response,
+                    f"{weekday_names[today.weekday()]}, ngày {today:%d/%m/%Y}",
+                )
+                self.assertContains(response, "Tổng quan")
+                self.assertContains(
+                    response,
+                    f'class="receptionist-dashboard__brand" href="{dashboard_url}"',
+                )
+                for url_name in link_names:
+                    with self.subTest(url_name=url_name):
+                        self.assertContains(
+                            response,
+                            f'href="{reverse(url_name)}"',
+                        )
+
+    def test_dashboard_statistics_use_database_counts_without_patient_details(self):
+        doctor = self.create_employee("EMP-MANAGER-DOCTOR", Employee.JobTitle.DOCTOR)
+        patient = Patient.objects.create(
+            full_name="Thong tin benh nhan rieng tu",
+            dob=date(1990, 5, 10),
+            gender="Nu",
+            phone="0901234567",
+        )
+        service = Service.objects.create(
+            code="SVC-MANAGER-DASH",
+            name="Kham tong quat",
+            duration_minutes=30,
+            price=Decimal("150000"),
+        )
+        today = timezone.localdate()
+        schedule = WorkSchedule.objects.create(
+            employee=doctor,
+            work_date=today,
+            shift="Sang",
+            start_time=time(8, 0),
+            end_time=time(12, 0),
+        )
+        appointment = Appointment.objects.create(
+            code="APT-MANAGER-DASH",
+            patient=patient,
+            doctor=doctor,
+            service=service,
+            work_schedule=schedule,
+            appointment_type=Appointment.AppointmentType.NEW,
+            source=Appointment.Source.COUNTER,
+            start_at=timezone.make_aware(
+                datetime.combine(today, time(9, 0)),
+                timezone.get_current_timezone(),
+            ),
+            duration_minutes=30,
+            slot_count=1,
+            status=Appointment.Status.CONFIRMED,
+            created_by=self.manager,
+        )
+        examination = Examination.objects.create(
+            appointment=appointment,
+            queue_date=today,
+            queue_number=1,
+            status=Examination.Status.WAITING,
+        )
+        Invoice.objects.create(
+            examination=examination,
+            patient=patient,
+            subtotal=Decimal("150000"),
+            total=Decimal("150000"),
+            status=Invoice.Status.UNPAID,
+            created_by=self.manager,
+        )
+        self.client.force_login(self.manager)
+
+        response = self.client.get(reverse("core:manager_dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["appointments_today"], 1)
+        self.assertEqual(response.context["examinations_today"], 1)
+        self.assertEqual(response.context["working_employees"], 2)
+        self.assertEqual(response.context["unpaid_invoices"], 1)
+        self.assertNotContains(response, patient.full_name)
+        self.assertNotContains(response, patient.phone)
+
+    def test_patient_receptionist_doctor_and_cashier_are_forbidden(self):
+        patient = User.objects.create_user(
+            login_id="0907654321",
+            password=self.password,
+            role=User.Role.PATIENT,
+        )
+        receptionist, _ = self.create_staff_user(
+            "receptionist_manager_denied",
+            User.Role.RECEPTIONIST,
+        )
+        doctor, _ = self.create_staff_user(
+            "doctor_manager_denied",
+            User.Role.DOCTOR,
+        )
+        cashier, _ = self.create_staff_user(
+            "cashier_manager_denied",
+            User.Role.CASHIER,
+        )
+
+        for user in (patient, receptionist, doctor, cashier):
+            with self.subTest(role=user.role):
+                self.client.force_login(user)
+                response = self.client.get(reverse("core:manager_dashboard"))
+                self.assertEqual(response.status_code, 403)
+
+    def test_inactive_manager_and_invalid_employee_are_forbidden(self):
+        self.manager.status = User.Status.LOCKED
+        self.manager.save(update_fields=["status"])
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("core:manager_dashboard"))
+        self.assertEqual(response.status_code, 302)
+
+        self.manager.status = User.Status.ACTIVE
+        self.manager.save(update_fields=["status"])
+        Employee.objects.filter(pk=self.manager_employee.pk).update(
+            status=Employee.Status.TEMPORARY_LEAVE,
+        )
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("core:manager_dashboard"))
+        self.assertEqual(response.status_code, 403)
+
+        Employee.objects.filter(pk=self.manager_employee.pk).update(
+            status=Employee.Status.WORKING,
+            job_title=Employee.JobTitle.ADMIN,
+        )
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("core:manager_dashboard"))
+        self.assertEqual(response.status_code, 403)
+
+    def test_manager_dashboard_link_is_available_from_base_template(self):
+        self.client.force_login(self.manager)
+
+        response = self.client.get(reverse("accounts:password_change"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            f'href="{reverse("core:manager_dashboard")}"',
+        )

@@ -271,3 +271,50 @@ class EmployeeAccountLockTests(TestCase):
             reverse("billing:dashboard"),
             fetch_redirect_response=False,
         )
+
+    def create_management_user(self, role):
+        employee = Employee.objects.create(
+            code=f"EMP-{role.upper()}-LOGIN",
+            full_name=f"Nhan vien {role}",
+            dob=date(1985, 1, 1),
+            gender=Employee.Gender.FEMALE,
+            phone="0906666666",
+            email=f"{role}.login@test.local",
+            address="Da Nang",
+            hire_date=date(2020, 1, 1),
+            job_title=role,
+        )
+        return User.objects.create_user(
+            login_id=f"{role}_login",
+            password="Test@12345",
+            role=role,
+            employee=employee,
+        )
+
+    def test_manager_login_redirects_to_manager_dashboard(self):
+        manager = self.create_management_user(User.Role.MANAGER)
+
+        response = self.client.post(
+            reverse("accounts:staff_login"),
+            {"username": manager.login_id, "password": "Test@12345"},
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("core:manager_dashboard"),
+            fetch_redirect_response=False,
+        )
+
+    def test_admin_login_redirects_to_manager_dashboard(self):
+        admin = self.create_management_user(User.Role.ADMIN)
+
+        response = self.client.post(
+            reverse("accounts:staff_login"),
+            {"username": admin.login_id, "password": "Test@12345"},
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("core:manager_dashboard"),
+            fetch_redirect_response=False,
+        )
