@@ -2,7 +2,7 @@ import datetime
 from decimal import Decimal
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import TestCase
-from django.urls import reverse
+from django.urls import resolve, reverse
 from django.utils import timezone
 
 from accounts.models import User
@@ -219,3 +219,13 @@ class BillingAndReportsTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "100000 VNĐ")
         self.assertEqual(response.context["estimated_total"], Decimal("100000"))
+
+    def test_16_index_url_aliases_resolve_to_dashboard(self):
+        self.assertEqual(
+            resolve(reverse("billing:index")).func,
+            resolve(reverse("billing:dashboard")).func,
+        )
+        self.assertEqual(
+            resolve(reverse("reports:index")).func,
+            resolve(reverse("reports:dashboard")).func,
+        )
