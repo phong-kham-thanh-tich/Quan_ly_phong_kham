@@ -6,11 +6,24 @@
 {% block employee_job_title %}{{ employee.get_job_title_display }}{% endblock %}
 
 {% block staff_navigation %}
-    <a href="{% url 'examinations:queue' %}">
-        {% if employee.job_title == "receptionist" %}Tiếp nhận &amp; Hàng đợi khám{% else %}Hàng đợi khám{% endif %}
-    </a>
-    {% if employee.job_title == "receptionist" or employee.job_title == "manager" or employee.job_title == "admin" %}
+    {% if employee.job_title == "receptionist" %}
+        <a href="{% url 'core:receptionist_dashboard' %}">Tổng quan</a>
+        <a href="{% url 'appointments:staff_list' %}">Quản lý lịch hẹn</a>
+        <a href="{% url 'examinations:queue' %}">Tiếp nhận &amp; hàng đợi</a>
         <a href="{% url 'patients:index' %}">Bệnh nhân</a>
+        <a href="{% url 'billing:dashboard' %}">Hóa đơn</a>
+    {% elif employee.job_title == "doctor" %}
+        <a href="{% url 'examinations:queue' %}">Hàng đợi khám</a>
+    {% elif employee.job_title == "cashier" %}
+        <a href="{% url 'billing:dashboard' %}">Hóa đơn</a>
+        <a href="{% url 'reports:dashboard' %}">Báo cáo</a>
+    {% elif employee.job_title == "manager" or employee.job_title == "admin" %}
+        <a href="{% url 'appointments:staff_list' %}">Quản lý lịch hẹn</a>
+        <a href="{% url 'examinations:queue' %}">Hàng đợi khám</a>
+        <a href="{% url 'patients:index' %}">Bệnh nhân</a>
+        <a href="{% url 'billing:dashboard' %}">Hóa đơn</a>
+        <a href="{% url 'reports:dashboard' %}">Báo cáo</a>
+        <a href="{% url 'clinic:index' %}">Quản lý phòng khám</a>
     {% endif %}
 {% endblock %}
 

@@ -52,6 +52,15 @@ def index(request):
         raise PermissionDenied
 
     patients = get_accessible_patients(request.user)
+    patient_stats = {
+        "total": patients.count(),
+        "following": patients.filter(
+            record_status=Patient.RecordStatus.FOLLOWING,
+        ).count(),
+        "not_following": patients.filter(
+            record_status=Patient.RecordStatus.NOT_FOLLOWING,
+        ).count(),
+    }
 
     keyword = request.GET.get("q", "").strip()
 
@@ -70,6 +79,7 @@ def index(request):
         {
             "patients": patients,
             "keyword": keyword,
+            "patient_stats": patient_stats,
         },
     )
 
