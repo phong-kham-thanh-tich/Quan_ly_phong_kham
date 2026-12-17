@@ -633,7 +633,8 @@
                     {% endif %}
 
                     {# 3. Nhân viên đánh dấu bệnh nhân vắng mặt #}
-                    {% if can_manage_appointment and appointment.status == "CONFIRMED" %}
+                    {% now "U" as current_timestamp %}
+                    {% if can_manage_appointment and appointment.status == "CONFIRMED" and current_timestamp > appointment.start_at|date:"U" %}
                         <article class="appointment-detail-action-card">
                             <h3>Ghi nhận vắng mặt</h3>
                             <p>Dùng thao tác này khi bệnh nhân không đến lịch hẹn.</p>
