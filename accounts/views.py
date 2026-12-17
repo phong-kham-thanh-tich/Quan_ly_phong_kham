@@ -1,3 +1,4 @@
+from urllib.parse import urlsplit
 
 from django.contrib import messages
 from django.contrib.auth import login
@@ -53,7 +54,7 @@ def register(request):
 
 
 class StaffLoginView(auth_views.LoginView):
-    """Keep the shared staff login while routing receptionists to their dashboard."""
+    """Route staff by role while honoring safe, non-home ``next`` URLs."""
 
     template_name = "registration/staff_login.html"
     authentication_form = StaffLoginForm
@@ -61,7 +62,11 @@ class StaffLoginView(auth_views.LoginView):
 
     def get_success_url(self):
         redirect_url = self.get_redirect_url()
-        if redirect_url:
+        home_paths = {
+            urlsplit("/").path,
+            urlsplit(reverse("core:home")).path,
+        }
+        if redirect_url and urlsplit(redirect_url).path not in home_paths:
             return redirect_url
 
         if self.request.user.role == User.Role.RECEPTIONIST:
@@ -69,6 +74,9 @@ class StaffLoginView(auth_views.LoginView):
 
         if self.request.user.role == User.Role.DOCTOR:
             return reverse("examinations:queue")
+
+        if self.request.user.role == User.Role.CASHIER:
+            return reverse("billing:dashboard")
 
         return super().get_success_url()
 

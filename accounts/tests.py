@@ -175,6 +175,7 @@ class EmployeeAccountLockTests(TestCase):
             {
                 "username": self.user.login_id,
                 "password": "Test@12345",
+                "next": "/",
             },
         )
 
@@ -210,6 +211,7 @@ class EmployeeAccountLockTests(TestCase):
             {
                 "username": doctor.login_id,
                 "password": "Test@12345",
+                "next": "/",
             },
         )
 
@@ -220,7 +222,7 @@ class EmployeeAccountLockTests(TestCase):
         )
 
     def test_next_parameter_takes_precedence_over_role_redirect(self):
-        next_url = reverse("core:home")
+        next_url = reverse("patients:index")
 
         response = self.client.post(
             reverse("accounts:staff_login"),
@@ -234,5 +236,38 @@ class EmployeeAccountLockTests(TestCase):
         self.assertRedirects(
             response,
             next_url,
+            fetch_redirect_response=False,
+        )
+
+    def test_cashier_login_redirects_to_billing_dashboard(self):
+        cashier_employee = Employee.objects.create(
+            code="EMP-CASHIER-LOGIN",
+            full_name="Thu ngan kiem thu",
+            dob=date(1985, 1, 1),
+            gender=Employee.Gender.FEMALE,
+            phone="0905555555",
+            email="cashier.login@test.local",
+            address="Da Nang",
+            hire_date=date(2020, 1, 1),
+            job_title=Employee.JobTitle.CASHIER,
+        )
+        cashier = User.objects.create_user(
+            login_id="cashier_login",
+            password="Test@12345",
+            role=User.Role.CASHIER,
+            employee=cashier_employee,
+        )
+
+        response = self.client.post(
+            reverse("accounts:staff_login"),
+            {
+                "username": cashier.login_id,
+                "password": "Test@12345",
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("billing:dashboard"),
             fetch_redirect_response=False,
         )

@@ -95,6 +95,7 @@ def queue_view(request):
             "examinations": examinations,
             "confirmed_appointments": confirmed_appointments,
             "can_checkin": can_checkin,
+            "employee": employee,
         },
     )
 
@@ -185,6 +186,7 @@ def examination_detail(request, pk):
             "available_services": available_services,
             "is_assigned_doctor": is_assigned_doctor,
             "is_locked": is_locked,
+            "employee": employee,
         },
     )
 
