@@ -1,4 +1,5 @@
-from datetime import date
+from datetime import date, datetime, time, timedelta
+from decimal import Decimal
 from unittest.mock import patch
 
 from django.http import HttpResponse
@@ -6,8 +7,9 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from appointments.models import Appointment
 from accounts.models import User
-from clinic.models import Employee
+from clinic.models import Employee, Service, WorkSchedule
 from patients.models import Patient, PatientAccountLink
 
 
@@ -120,6 +122,137 @@ class PatientWorkflowTests(TestCase):
             relationship=PatientAccountLink.Relationship.SELF,
             linked_by=user,
         )
+
+    def create_upcoming_appointment(
+        self,
+        patient,
+        code,
+        created_by,
+        days_ahead=2,
+    ):
+        work_date = timezone.localdate() + timedelta(days=days_ahead)
+        appointment_time = time(10, 0)
+        schedule = WorkSchedule.objects.create(
+            employee=self.doctor_user.employee,
+            work_date=work_date,
+            shift="Sáng",
+            start_time=time(8, 0),
+            end_time=time(12, 0),
+        )
+        service = Service.objects.create(
+            code=f"SVC-{code}",
+            name="Khám tổng quát",
+            duration_minutes=30,
+            price=Decimal("200000"),
+        )
+        return Appointment.objects.create(
+            code=code,
+            patient=patient,
+            doctor=self.doctor_user.employee,
+            service=service,
+            work_schedule=schedule,
+            appointment_type=Appointment.AppointmentType.NEW,
+            source=Appointment.Source.ONLINE,
+            start_at=timezone.make_aware(
+                datetime.combine(work_date, appointment_time),
+                timezone.get_current_timezone(),
+            ),
+            duration_minutes=30,
+            slot_count=1,
+            status=Appointment.Status.CONFIRMED,
+            created_by=created_by,
+        )
+
+    def test_patient_portal_route_shows_only_linked_profile_and_upcoming_appointments(self):
+        own_patient = self.create_patient_profile("0987654321")
+        other_patient = self.create_patient_profile("0987654322")
+        other_patient.full_name = "Nguyen Van Other"
+        other_patient.save(update_fields=["full_name"])
+        other_user = User.objects.create_user(
+            login_id="0900000002",
+            password="Test@12345",
+            role=User.Role.PATIENT,
+        )
+        self.link_patient(self.patient_user, own_patient)
+        self.link_patient(other_user, other_patient)
+
+        own_appointment = self.create_upcoming_appointment(
+            own_patient,
+            "PORTAL-OWN",
+            self.patient_user,
+        )
+        other_appointment = self.create_upcoming_appointment(
+            other_patient,
+            "PORTAL-OTHER",
+            other_user,
+            days_ahead=3,
+        )
+
+        self.client.force_login(self.patient_user)
+        portal_url = reverse("patients:portal")
+        response = self.client.get(portal_url)
+
+        self.assertEqual(portal_url, "/patients/portal/")
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "patients/patient_portal.html")
+        self.assertContains(response, own_patient.full_name)
+        self.assertContains(response, own_appointment.code)
+        self.assertContains(response, own_appointment.get_status_display())
+        self.assertNotContains(response, other_patient.full_name)
+        self.assertNotContains(response, other_appointment.code)
+        self.assertContains(response, "Về website phòng khám")
+        self.assertContains(response, "Đăng xuất")
+        self.assertContains(response, "Lịch hẹn của tôi")
+        self.assertContains(response, "Hồ sơ cá nhân")
+        self.assertContains(response, "Tài khoản")
+
+    def test_patient_portal_rejects_staff_users(self):
+        self.client.force_login(self.doctor_user)
+
+        response = self.client.get(reverse("patients:portal"))
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_public_website_menu_stays_public_for_signed_in_patient(self):
+        self.client.force_login(self.patient_user)
+
+        response = self.client.get(reverse("core:home"))
+
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        nav_start = html.index('<nav class="clinic-nav"')
+        nav_end = html.index("</nav>", nav_start)
+        public_menu = html[nav_start:nav_end]
+
+        for label in ("Trang chủ", "Dịch vụ", "Về chúng tôi", "Quy trình", "Đặt lịch"):
+            self.assertIn(label, public_menu)
+        self.assertNotIn("Lịch hẹn của tôi", public_menu)
+        self.assertNotIn("Hồ sơ cá nhân", public_menu)
+        self.assertContains(response, "Cổng bệnh nhân")
+        self.assertContains(response, "Đặt lịch khám")
+        self.assertNotContains(response, f'href="{reverse("appointments:mine")}"')
+        self.assertNotContains(response, f'href="{reverse("patients:index")}"')
+        self.assertNotContains(response, f'href="{reverse("accounts:password_change")}"')
+        self.assertNotContains(response, f'href="{reverse("accounts:register")}"')
+        self.assertNotContains(response, f'href="{reverse("accounts:login")}"')
+        self.assertContains(response, f'href="{reverse("patients:portal")}"')
+        self.assertContains(response, f'href="{reverse("appointments:create")}"')
+
+    def test_public_website_home_is_public_for_anonymous_visitors(self):
+        response = self.client.get(reverse("core:home"))
+
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        nav_start = html.index('<nav class="clinic-nav"')
+        nav_end = html.index("</nav>", nav_start)
+        public_menu = html[nav_start:nav_end]
+
+        for label in ("Trang chủ", "Dịch vụ", "Về chúng tôi", "Quy trình", "Đặt lịch"):
+            self.assertIn(label, public_menu)
+        self.assertNotContains(response, "Cổng bệnh nhân")
+        self.assertContains(response, "Đặt lịch khám")
+        self.assertContains(response, f'href="{reverse("accounts:register")}"')
+        self.assertContains(response, f'href="{reverse("appointments:create")}"')
 
     def test_patient_only_sees_own_linked_profiles(self):
         own_patient = self.create_patient_profile("0987654321")

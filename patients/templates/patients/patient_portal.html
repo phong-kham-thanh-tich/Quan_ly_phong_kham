@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Cổng bệnh nhân · Nha khoa Thành Tích{% endblock %}
+{% block body_class %}patients-theme{% endblock %}
+{% block extra_head %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/patients.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="patients-page patient-portal">
+    <header class="patient-portal__welcome">
+        <div>
+            <span class="patient-portal__eyebrow">CỔNG BỆNH NHÂN</span>
+            <h1>Xin chào, <span>{{ patient_profile.full_name|default:user.login_id }}</span></h1>
+            <p>Theo dõi lịch hẹn và thông tin hồ sơ của bạn tại Nha khoa Thành Tích.</p>
+        </div>
+        <div class="patient-portal__welcome-actions">
+            <a class="patients-button patients-button--secondary" href="{% url 'core:home' %}">Về website phòng khám</a>
+            <a class="patients-button patients-button--primary" href="{% url 'appointments:create' %}">Đặt lịch khám</a>
+        </div>
+    </header>
+
+    <section class="patient-portal__stats" aria-label="Tổng quan tài khoản bệnh nhân">
+        <article class="patient-portal__stat">
+            <span>Hồ sơ liên kết</span>
+            <strong>{{ patient_profile_count }}</strong>
+            <small>Hồ sơ bạn được phép truy cập</small>
+        </article>
+        <article class="patient-portal__stat patient-portal__stat--teal">
+            <span>Lịch hẹn sắp tới</span>
+            <strong>{{ upcoming_appointment_count }}</strong>
+            <small>Lịch đang chờ hoặc đã xác nhận</small>
+        </article>
+        <article class="patient-portal__stat patient-portal__stat--champagne">
+            <span>Tài khoản</span>
+            <strong>{{ user.get_status_display }}</strong>
+            <small>{{ user.login_id }}</small>
+        </article>
+    </section>
+
+    <div class="patient-portal__grid">
+        <section class="patients-card patient-portal__appointments" aria-labelledby="portal-appointments-title">
+            <div class="patient-portal__section-heading">
+                <div>
+                    <span class="patient-portal__eyebrow">LỊCH HẸN</span>
+                    <h2 id="portal-appointments-title">Sắp tới</h2>
+                    <p>Các lịch đang chờ hoặc đã được phòng khám xác nhận.</p>
+                </div>
+                <a class="patients-button patients-button--secondary patients-button--small" href="{% url 'appointments:mine' %}">Xem tất cả</a>
+            </div>
+
+            {% if upcoming_appointments %}
+                <div class="patient-portal__appointment-list">
+                    {% for appointment in upcoming_appointments %}
+                        <article class="patient-portal__appointment">
+                            <div class="patient-portal__appointment-date">
+                                <span>{{ appointment.start_at|date:"d" }}</span>
+                                <small>{{ appointment.start_at|date:"m/Y" }}</small>
+                            </div>
+                            <div class="patient-portal__appointment-copy">
+                                <div class="patient-portal__appointment-title">
+                                    <h3>{{ appointment.service.name }}</h3>
+                                    <span class="patient-portal__status patient-portal__status--{{ appointment.status|lower }}">{{ appointment.get_status_display }}</span>
+                                </div>
+                                <p>{{ appointment.code }} · {{ appointment.start_at|date:"H:i" }} · Bác sĩ {{ appointment.doctor.full_name }}</p>
+                                <a href="{% url 'appointments:detail' appointment.pk %}">Xem chi tiết lịch hẹn</a>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="patient-portal__empty">
+                    <span class="patient-portal__empty-mark" aria-hidden="true">＋</span>
+                    <h3>Chưa có lịch hẹn sắp tới</h3>
+                    <p>Bạn có thể đặt lịch mới hoặc xem các lịch hẹn trước đây.</p>
+                    <a class="patients-button patients-button--primary" href="{% url 'appointments:create' %}">Đặt lịch khám</a>
+                </div>
+            {% endif %}
+        </section>
+
+        <aside class="patient-portal__side">
+            <section class="patients-card patient-portal__profile" aria-labelledby="portal-profile-title">
+                <div class="patient-portal__section-heading">
+                    <div>
+                        <span class="patient-portal__eyebrow">HỒ SƠ CÁ NHÂN</span>
+                        <h2 id="portal-profile-title">Thông tin hồ sơ</h2>
+                    </div>
+                </div>
+                {% if patient_profile %}
+                    <dl class="patient-portal__profile-list">
+                        <div><dt>Họ và tên</dt><dd>{{ patient_profile.full_name }}</dd></div>
+                        <div><dt>Mã hồ sơ</dt><dd>{{ patient_profile.code }}</dd></div>
+                        <div><dt>Số điện thoại</dt><dd>{{ patient_profile.phone }}</dd></div>
+                        <div><dt>Ngày sinh</dt><dd>{{ patient_profile.dob|date:"d/m/Y" }}</dd></div>
+                        <div>
+                            <dt>Trạng thái</dt>
+                            <dd><span class="patient-portal__record-status">{{ patient_profile.get_record_status_display }}</span></dd>
+                        </div>
+                    </dl>
+                    <a class="patients-button patients-button--secondary patient-portal__full-button" href="{% url 'patients:index' %}">Mở hồ sơ cá nhân</a>
+                {% else %}
+                    <div class="patient-portal__profile-empty">
+                        <p>Tài khoản chưa có hồ sơ bệnh nhân được liên kết.</p>
+                        <a class="patients-button patients-button--secondary" href="{% url 'patients:create' %}">Tạo hồ sơ cá nhân</a>
+                    </div>
+                {% endif %}
+            </section>
+
+            <section class="patient-portal__quick-actions" aria-labelledby="portal-quick-title">
+                <span class="patient-portal__eyebrow">TRUY CẬP NHANH</span>
+                <h2 id="portal-quick-title">Thao tác của bạn</h2>
+                <a href="{% url 'appointments:create' %}"><span>Đặt lịch khám</span><b aria-hidden="true">→</b></a>
+                <a href="{% url 'appointments:mine' %}"><span>Lịch hẹn của tôi</span><b aria-hidden="true">→</b></a>
+                <a href="{% url 'patients:index' %}"><span>Hồ sơ cá nhân</span><b aria-hidden="true">→</b></a>
+                <a href="{% url 'accounts:password_change' %}"><span>Đổi mật khẩu</span><b aria-hidden="true">→</b></a>
+            </section>
+        </aside>
+    </div>
+</div>
+{% endblock %}

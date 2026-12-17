@@ -16,11 +16,11 @@
             <a href="{% url 'core:home' %}">Trang chủ</a>
             <a href="{% url 'appointments:index' %}">Dịch vụ</a>
         {% elif user.role == "patient" %}
-            <a href="{% url 'core:home' %}">Trang chủ</a>
-            <a href="{% url 'appointments:index' %}">Dịch vụ</a>
+            <a href="{% url 'patients:portal' %}">Tổng quan</a>
             <a href="{% url 'appointments:create' %}">Đặt lịch</a>
             <a href="{% url 'appointments:mine' %}">Lịch hẹn của tôi</a>
-            <a href="{% url 'patients:index' %}">Hồ sơ của tôi</a>
+            <a href="{% url 'patients:index' %}">Hồ sơ cá nhân</a>
+            <a href="{% url 'accounts:password_change' %}">Tài khoản</a>
         {% elif user.role == "receptionist" %}
             <a href="{% url 'core:receptionist_dashboard' %}">Tổng quan</a>
             <a href="{% url 'appointments:staff_list' %}">Quản lý lịch hẹn</a>
@@ -46,9 +46,11 @@
         {% if user.is_authenticated %}
             <span>{{ user.get_username }}</span>
 
-            <a href="{% url 'accounts:password_change' %}">
-                Đổi mật khẩu
-            </a>
+            {% if user.role != "patient" %}
+                <a href="{% url 'accounts:password_change' %}">
+                    Đổi mật khẩu
+                </a>
+            {% endif %}
 
             <form method="post" action="{% url 'accounts:logout' %}">
                 {% csrf_token %}

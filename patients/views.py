@@ -4,8 +4,10 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
 from accounts.models import User
+from appointments.models import Appointment
 from .forms import PatientForm, PatientAccountLinkForm
 from .models import Patient, PatientAccountLink
 
@@ -42,6 +44,43 @@ def get_accessible_patients(user):
         return Patient.objects.all()
 
     return Patient.objects.none()
+
+
+@login_required
+def portal(request):
+    """Show the patient portal using only profiles linked to this account."""
+
+    if request.user.role != User.Role.PATIENT:
+        raise PermissionDenied
+
+    accessible_patients = get_accessible_patients(request.user)
+    patient_profile = accessible_patients.order_by("full_name", "dob").first()
+    accessible_patient_ids = accessible_patients.order_by().values("pk")
+
+    upcoming_appointments = (
+        Appointment.objects.filter(
+            patient_id__in=accessible_patient_ids,
+            start_at__gte=timezone.now(),
+            status__in=(
+                Appointment.Status.PENDING,
+                Appointment.Status.CONFIRMED,
+            ),
+        )
+        .select_related("patient", "doctor", "service")
+        .order_by("start_at", "pk")
+    )
+    upcoming_appointment_count = upcoming_appointments.count()
+
+    return render(
+        request,
+        "patients/patient_portal.html",
+        {
+            "patient_profile": patient_profile,
+            "patient_profile_count": accessible_patients.count(),
+            "upcoming_appointments": upcoming_appointments[:5],
+            "upcoming_appointment_count": upcoming_appointment_count,
+        },
+    )
 
 
 @login_required
