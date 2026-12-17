@@ -82,7 +82,7 @@
     {% endif %}
 
     <a class="clinic-btn clinic-btn-gold clinic-header-cta"
-       href="{% url 'appointments:index' %}">
+       href="{% url 'appointments:create' %}">
         Đặt lịch khám
         <svg class="clinic-icon">
             <use href="#clinic-i-arrow"></use>
@@ -130,7 +130,7 @@
             <div>
                 <h4>Dành cho khách hàng</h4>
                 <ul>
-                    <li><a href="{% url 'appointments:index' %}">Đặt lịch khám</a></li>
+                    <li><a href="{% url 'appointments:create' %}">Đặt lịch khám</a></li>
                     <li><a href="{% url 'accounts:register' %}">Đăng ký tài khoản</a></li>
                     <li><a href="{% url 'accounts:login' %}">Đăng nhập</a></li>
                 </ul>
