@@ -36,11 +36,11 @@
             </a>
 
             <nav class="clinic-nav" id="clinicNav" aria-label="Điều hướng chính">
-                <a href="#trang-chu">Trang chủ</a>
-                <a href="#dich-vu">Dịch vụ</a>
-                <a href="#tai-sao">Về chúng tôi</a>
-                <a href="#quy-trinh">Quy trình</a>
-                <a href="#dat-lich">Đặt lịch</a>
+                <a href="{% url 'core:home' %}#trang-chu">Trang chủ</a>
+                <a href="{% url 'core:home' %}#dich-vu">Dịch vụ</a>
+                <a href="{% url 'core:home' %}#tai-sao">Về chúng tôi</a>
+                <a href="{% url 'core:home' %}#quy-trinh">Quy trình</a>
+                <a href="{% if request.resolver_match.view_name == 'core:home' %}{% url 'core:home' %}#dat-lich{% else %}{% url 'appointments:create' %}{% endif %}">Đặt lịch</a>
             </nav>
 
 
@@ -121,10 +121,10 @@
             <div>
                 <h4>Khám phá</h4>
                 <ul>
-                    <li><a href="#trang-chu">Trang chủ</a></li>
-                    <li><a href="#dich-vu">Dịch vụ</a></li>
-                    <li><a href="#tai-sao">Về chúng tôi</a></li>
-                    <li><a href="#quy-trinh">Quy trình</a></li>
+                    <li><a href="{% url 'core:home' %}#trang-chu">Trang chủ</a></li>
+                    <li><a href="{% url 'core:home' %}#dich-vu">Dịch vụ</a></li>
+                    <li><a href="{% url 'core:home' %}#tai-sao">Về chúng tôi</a></li>
+                    <li><a href="{% url 'core:home' %}#quy-trinh">Quy trình</a></li>
                 </ul>
             </div>
             <div>
