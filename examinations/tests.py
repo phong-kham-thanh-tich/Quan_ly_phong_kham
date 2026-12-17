@@ -505,3 +505,63 @@ class ExaminationViewAndRoutingTests(TestCase):
 
         res_detail = self.client.get(reverse("examinations:detail", args=[exam.pk]))
         self.assertEqual(res_detail.status_code, 403)
+
+    def test_doctor_cannot_view_other_doctor_queue_or_detail(self):
+        # Tạo bác sĩ B (đang làm việc)
+        doctor_b_emp = Employee.objects.create(
+            code="BS_OTHER_01",
+            full_name="Bác sĩ B",
+            dob=date(1990, 5, 10),
+            gender=Employee.Gender.FEMALE,
+            phone="0909888777",
+            email="bs_b@example.com",
+            address="Đà Nẵng",
+            hire_date=date(2024, 1, 1),
+            specialty="Nha khoa tổng quát",
+            license_no="GPHN-BS-OTHER-01",
+            job_title=Employee.JobTitle.DOCTOR,
+            status=Employee.Status.WORKING,
+        )
+        doctor_b_user = User.objects.create_user(
+            login_id="doctor_b_view_test",
+            password="Password123!",
+            role=User.Role.DOCTOR,
+            status=User.Status.ACTIVE,
+            employee=doctor_b_emp,
+        )
+
+        # Kiểm tra khi lịch hẹn còn ở danh sách chờ check-in (confirmed_appointments)
+        self.client.force_login(doctor_b_user)
+        res_queue_b = self.client.get(reverse("examinations:queue"))
+        self.assertEqual(res_queue_b.status_code, 200)
+        self.assertNotIn(
+            self.appointment,
+            res_queue_b.context["confirmed_appointments"],
+        )
+
+        # Check-in để tạo Examination thuộc bác sĩ A
+        exam = checkin_appointment(self.appointment.pk, self.receptionist_user)
+
+        # 1. Bác sĩ B không thấy phiếu khám của bác sĩ A trong hàng đợi
+        res_queue_b = self.client.get(reverse("examinations:queue"))
+        self.assertEqual(res_queue_b.status_code, 200)
+        self.assertNotIn(exam, res_queue_b.context["examinations"])
+
+        # 2. Bác sĩ B mở trực tiếp detail phiếu khám của bác sĩ A -> 403
+        detail_url = reverse("examinations:detail", args=[exam.pk])
+        res_detail_b = self.client.get(detail_url)
+        self.assertEqual(res_detail_b.status_code, 403)
+
+        # 3. Bác sĩ A (được phân công) vẫn xem được queue và detail -> 200
+        self.client.force_login(self.doctor_user)
+        res_queue_a = self.client.get(reverse("examinations:queue"))
+        self.assertEqual(res_queue_a.status_code, 200)
+        self.assertIn(exam, res_queue_a.context["examinations"])
+        self.assertEqual(self.client.get(detail_url).status_code, 200)
+
+        # 4. Lễ tân vẫn xem được queue và detail -> 200
+        self.client.force_login(self.receptionist_user)
+        res_queue_rec = self.client.get(reverse("examinations:queue"))
+        self.assertEqual(res_queue_rec.status_code, 200)
+        self.assertIn(exam, res_queue_rec.context["examinations"])
+        self.assertEqual(self.client.get(detail_url).status_code, 200)

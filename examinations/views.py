@@ -71,6 +71,12 @@ def queue_view(request):
         .order_by("start_at")
     )
 
+    if employee and employee.job_title == Employee.JobTitle.DOCTOR:
+        examinations = examinations.filter(appointment__doctor_id=employee.pk)
+        confirmed_appointments = confirmed_appointments.filter(
+            doctor_id=employee.pk
+        )
+
     can_checkin = bool(
         employee
         and employee.job_title
@@ -120,6 +126,15 @@ def examination_detail(request, pk):
         ).prefetch_related("services", "services__service"),
         pk=pk,
     )
+
+    if (
+        employee
+        and employee.job_title == Employee.JobTitle.DOCTOR
+        and examination.appointment.doctor_id != employee.id
+    ):
+        raise PermissionDenied(
+            "Bạn không có quyền xem phiếu khám của bác sĩ khác."
+        )
 
     if request.method == "POST":
         action = request.POST.get("action")
