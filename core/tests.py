@@ -52,6 +52,7 @@ class ReceptionistDashboardTests(TestCase):
             User.Role.RECEPTIONIST: Employee.JobTitle.RECEPTIONIST,
             User.Role.DOCTOR: Employee.JobTitle.DOCTOR,
             User.Role.CASHIER: Employee.JobTitle.CASHIER,
+            User.Role.MANAGER: Employee.JobTitle.MANAGER,
         }[role]
         employee = self.create_employee(
             f"EMP-{login_id.upper()}",
@@ -163,11 +164,16 @@ class ReceptionistDashboardTests(TestCase):
         self.assertRedirects(response, next_url, fetch_redirect_response=False)
 
     def test_other_staff_role_keeps_default_redirect(self):
-        doctor, _ = self.create_staff_user("doctor_redirect", User.Role.DOCTOR)
+        manager, manager_employee = self.create_staff_user(
+            "manager_redirect",
+            User.Role.MANAGER,
+        )
+        self.assertEqual(manager_employee.job_title, Employee.JobTitle.MANAGER)
+        self.assertEqual(manager.role, User.Role.MANAGER)
 
         response = self.client.post(
             reverse("accounts:staff_login"),
-            {"username": doctor.login_id, "password": self.password},
+            {"username": manager.login_id, "password": self.password},
         )
 
         self.assertRedirects(
