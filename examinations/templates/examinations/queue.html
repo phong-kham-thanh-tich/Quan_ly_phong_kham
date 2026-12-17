@@ -1,146 +1,175 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tiếp nhận & Hàng đợi khám - Nha khoa Thành Tích</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
-<div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h3 class="mb-1">Tiếp nhận bệnh nhân & Hàng đợi khám</h3>
-            <p class="text-muted mb-0">Ngày làm việc: <strong>{{ selected_date|date:"d/m/Y" }}</strong></p>
-        </div>
-        <form method="get" class="d-flex gap-2 align-items-center">
-            <input type="date" name="date" class="form-control" value="{{ selected_date|date:'Y-m-d' }}">
-            <button type="submit" class="btn btn-outline-primary">Lọc ngày</button>
-        </form>
-    </div>
+{% extends "staff_base.html" %}
+{% load static %}
 
-    {% if messages %}
-        {% for message in messages %}
-            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
-                {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-        {% endfor %}
+{% block title %}Hàng đợi khám | Nha khoa Thành Tích{% endblock %}
+{% block brand_url %}{% url 'examinations:queue' %}{% endblock %}
+{% block employee_job_title %}{{ employee.get_job_title_display }}{% endblock %}
+
+{% block staff_navigation %}
+    <a href="{% url 'examinations:queue' %}" aria-current="page">
+        {% if employee.job_title == "receptionist" %}Tiếp nhận &amp; Hàng đợi khám{% else %}Hàng đợi khám{% endif %}
+    </a>
+    {% if employee.job_title == "receptionist" or employee.job_title == "manager" or employee.job_title == "admin" %}
+        <a href="{% url 'patients:index' %}">Bệnh nhân</a>
     {% endif %}
+{% endblock %}
 
-    <div class="row g-4">
-        <!-- Cột 1: Danh sách lịch hẹn đã xác nhận chờ check-in -->
-        <div class="col-lg-5">
-            <div class="card shadow-sm">
-                <div class="card-header fw-semibold bg-white">
-                    Lịch hẹn đã xác nhận (Chờ check-in)
-                </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Giờ hẹn</th>
-                                    <th>Bệnh nhân</th>
-                                    <th>Bác sĩ</th>
-                                    <th class="text-end">Thao tác</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for appt in confirmed_appointments %}
-                                <tr>
-                                    <td>{{ appt.start_at|date:"H:i" }}</td>
-                                    <td>
-                                        <div class="fw-semibold">{{ appt.patient.full_name }}</div>
-                                        <small class="text-muted">{{ appt.patient.phone }}</small>
-                                    </td>
-                                    <td>{{ appt.doctor.full_name|default:"—" }}</td>
-                                    <td class="text-end">
-                                        {% if can_checkin %}
-                                            <form method="post" action="{% url 'examinations:checkin' appt.id %}">
-                                                {% csrf_token %}
-                                                <button type="submit" class="btn btn-sm btn-primary">Check-in</button>
-                                            </form>
-                                        {% else %}
-                                            <span class="badge bg-secondary">Chỉ xem</span>
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                                {% empty %}
-                                <tr>
-                                    <td colspan="4" class="text-center text-muted py-4">
-                                        Không còn lịch hẹn CONFIRMED chờ check-in trong ngày.
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'css/examinations.css' %}">
+{% endblock %}
 
-        <!-- Cột 2: Danh sách hàng đợi khám trong ngày -->
-        <div class="col-lg-7">
-            <div class="card shadow-sm">
-                <div class="card-header fw-semibold bg-white">
-                    Danh sách hàng đợi khám hôm nay
-                </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light">
-                                <tr>
-                                    <th class="text-center">STT</th>
-                                    <th>Bệnh nhân</th>
-                                    <th>Bác sĩ</th>
-                                    <th>Giờ check-in</th>
-                                    <th>Trạng thái</th>
-                                    <th class="text-end">Phiếu khám</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for exm in examinations %}
-                                <tr>
-                                    <td class="text-center fw-bold">#{{ exm.queue_number }}</td>
-                                    <td>
-                                        <div class="fw-semibold">{{ exm.appointment.patient.full_name }}</div>
-                                        <small class="text-muted">Hẹn: {{ exm.appointment.start_at|date:"H:i" }}</small>
-                                    </td>
-                                    <td>{{ exm.appointment.doctor.full_name|default:"—" }}</td>
-                                    <td>{{ exm.checked_in_at|date:"H:i" }}</td>
-                                    <td>
-                                        {% if exm.status == "WAITING" %}
-                                            <span class="badge bg-warning text-dark">{{ exm.get_status_display }}</span>
-                                        {% elif exm.status == "IN_PROGRESS" %}
-                                            <span class="badge bg-info text-dark">{{ exm.get_status_display }}</span>
-                                        {% elif exm.status == "COMPLETED" %}
-                                            <span class="badge bg-success">{{ exm.get_status_display }}</span>
-                                        {% else %}
-                                            <span class="badge bg-secondary">{{ exm.get_status_display }}</span>
-                                        {% endif %}
-                                    </td>
-                                    <td class="text-end">
-                                        <a href="{% url 'examinations:detail' exm.pk %}" class="btn btn-sm btn-outline-primary">
-                                            Mở phiếu
-                                        </a>
-                                    </td>
-                                </tr>
-                                {% empty %}
-                                <tr>
-                                    <td colspan="6" class="text-center text-muted py-4">
-                                        Chưa có bệnh nhân nào trong hàng đợi hôm nay.
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
+{% block content %}
+<div class="examinations-page">
+    <header class="examinations-heading">
+        <div>
+            <span class="examinations-eyebrow">ĐIỀU PHỐI KHÁM</span>
+            <h1>Tiếp nhận &amp; hàng đợi khám</h1>
+            <p>Theo dõi lịch hẹn đã xác nhận và các lượt khám trong ngày.</p>
         </div>
+        <form method="get" class="examinations-date-filter">
+            <label for="queue-date">Ngày làm việc</label>
+            <div class="examinations-date-filter__controls">
+                <input id="queue-date" type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+                <button class="examinations-button examinations-button--outline" type="submit">Lọc ngày</button>
+            </div>
+        </form>
+    </header>
+
+    <section class="examinations-stats" aria-label="Tổng quan ngày làm việc">
+        <article class="examinations-stat">
+            <span class="examinations-stat__label">Lịch chờ check-in</span>
+            <strong>{{ confirmed_appointments|length }}</strong>
+            <small>Lịch đã xác nhận trong ngày</small>
+        </article>
+        <article class="examinations-stat examinations-stat--gold">
+            <span class="examinations-stat__label">Lượt khám</span>
+            <strong>{{ examinations|length }}</strong>
+            <small>Phiếu khám trong hàng đợi</small>
+        </article>
+        <article class="examinations-stat examinations-stat--soft">
+            <span class="examinations-stat__label">Ngày đang xem</span>
+            <strong class="examinations-stat__date">{{ selected_date|date:"d/m/Y" }}</strong>
+            <small>Ngày làm việc được chọn</small>
+        </article>
+    </section>
+
+    <div class="examinations-queue-grid">
+        <section class="examinations-panel" aria-labelledby="appointments-heading">
+            <div class="examinations-panel__heading">
+                <div>
+                    <span class="examinations-eyebrow">TIẾP NHẬN</span>
+                    <h2 id="appointments-heading">Lịch hẹn chờ check-in</h2>
+                    <p>Các lịch đã xác nhận, chưa được tạo phiếu khám.</p>
+                </div>
+                <span class="examinations-count">{{ confirmed_appointments|length }}</span>
+            </div>
+
+            <div class="examinations-table-wrap">
+                <table class="examinations-table">
+                    <thead>
+                        <tr>
+                            <th>Giờ hẹn</th>
+                            <th>Bệnh nhân</th>
+                            <th>Bác sĩ</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for appt in confirmed_appointments %}
+                            <tr>
+                                <td data-label="Giờ hẹn"><span class="examinations-time">{{ appt.start_at|date:"H:i" }}</span></td>
+                                <td data-label="Bệnh nhân">
+                                    <div class="examinations-person">
+                                        <strong>{{ appt.patient.full_name }}</strong>
+                                        <a href="tel:{{ appt.patient.phone }}">{{ appt.patient.phone }}</a>
+                                    </div>
+                                </td>
+                                <td data-label="Bác sĩ">{{ appt.doctor.full_name|default:"—" }}</td>
+                                <td data-label="Thao tác" class="examinations-table__action">
+                                    {% if can_checkin %}
+                                        <form method="post" action="{% url 'examinations:checkin' appt.id %}">
+                                            {% csrf_token %}
+                                            <button class="examinations-button examinations-button--primary" type="submit">Check-in</button>
+                                        </form>
+                                    {% else %}
+                                        <span class="examinations-readonly">Chỉ xem</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td class="examinations-empty-cell" colspan="4">
+                                    <strong>Chưa có lịch chờ check-in</strong>
+                                    <span>Không còn lịch hẹn đã xác nhận trong ngày này.</span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="examinations-panel" aria-labelledby="queue-heading">
+            <div class="examinations-panel__heading">
+                <div>
+                    <span class="examinations-eyebrow">PHIẾU KHÁM</span>
+                    <h2 id="queue-heading">Hàng đợi khám</h2>
+                    <p>Theo dõi tiến độ các lượt khám trong ngày.</p>
+                </div>
+                <span class="examinations-count">{{ examinations|length }}</span>
+            </div>
+
+            <div class="examinations-table-wrap">
+                <table class="examinations-table examinations-table--queue">
+                    <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>Bệnh nhân</th>
+                            <th>Bác sĩ</th>
+                            <th>Check-in</th>
+                            <th>Trạng thái</th>
+                            <th>Phiếu khám</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for exm in examinations %}
+                            <tr>
+                                <td data-label="STT"><span class="examinations-queue-number">#{{ exm.queue_number }}</span></td>
+                                <td data-label="Bệnh nhân">
+                                    <div class="examinations-person">
+                                        <strong>{{ exm.appointment.patient.full_name }}</strong>
+                                        <span>Hẹn lúc {{ exm.appointment.start_at|date:"H:i" }}</span>
+                                    </div>
+                                </td>
+                                <td data-label="Bác sĩ">{{ exm.appointment.doctor.full_name|default:"—" }}</td>
+                                <td data-label="Check-in">{{ exm.checked_in_at|date:"H:i" }}</td>
+                                <td data-label="Trạng thái">
+                                    {% if exm.status == "WAITING" %}
+                                        <span class="examinations-status examinations-status--waiting">{{ exm.get_status_display }}</span>
+                                    {% elif exm.status == "IN_PROGRESS" %}
+                                        <span class="examinations-status examinations-status--progress">{{ exm.get_status_display }}</span>
+                                    {% elif exm.status == "COMPLETED" %}
+                                        <span class="examinations-status examinations-status--complete">{{ exm.get_status_display }}</span>
+                                    {% else %}
+                                        <span class="examinations-status examinations-status--muted">{{ exm.get_status_display }}</span>
+                                    {% endif %}
+                                </td>
+                                <td data-label="Phiếu khám" class="examinations-table__action">
+                                    <a class="examinations-button examinations-button--outline" href="{% url 'examinations:detail' exm.pk %}">Mở chi tiết</a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td class="examinations-empty-cell" colspan="6">
+                                    <strong>Hàng đợi đang trống</strong>
+                                    <span>Phiếu khám sẽ xuất hiện sau khi bệnh nhân check-in.</span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+{% endblock %}
