@@ -40,7 +40,7 @@
                 <a href="{% url 'core:home' %}#dich-vu">Dịch vụ</a>
                 <a href="{% url 'core:home' %}#tai-sao">Về chúng tôi</a>
                 <a href="{% url 'core:home' %}#quy-trinh">Quy trình</a>
-                <a href="{% if request.resolver_match.view_name == 'core:home' %}{% url 'core:home' %}#dat-lich{% else %}{% url 'appointments:create' %}{% endif %}">Đặt lịch</a>
+                <a href="{% if request.resolver_match.view_name == 'core:home' %}{% url 'core:home' %}#dat-lich{% elif user.is_authenticated and user.role == 'doctor' or user.is_authenticated and user.role == 'cashier' %}{% url 'appointments:index' %}{% else %}{% url 'appointments:create' %}{% endif %}">Đặt lịch</a>
             </nav>
 
 
@@ -53,10 +53,18 @@
             Xin chào, {{ user.get_username }}
         </span>
 
-        <a class="clinic-login-link"
-           href="{% url 'accounts:password_change' %}">
-            Đổi mật khẩu
-        </a>
+        {% if user.role == "patient" %}
+            <a class="clinic-login-link" href="{% url 'patients:portal' %}">
+                Cổng bệnh nhân
+            </a>
+        {% endif %}
+
+        {% if user.role != "patient" %}
+            <a class="clinic-login-link"
+               href="{% url 'accounts:password_change' %}">
+                Đổi mật khẩu
+            </a>
+        {% endif %}
 
         <form method="post"
               action="{% url 'accounts:logout' %}"
@@ -81,13 +89,15 @@
 
     {% endif %}
 
-    <a class="clinic-btn clinic-btn-gold clinic-header-cta"
-       href="{% url 'appointments:create' %}">
-        Đặt lịch khám
-        <svg class="clinic-icon">
-            <use href="#clinic-i-arrow"></use>
-        </svg>
-    </a>
+    {% if not user.is_authenticated or user.role == "patient" or user.role == "receptionist" or user.role == "manager" or user.role == "admin" %}
+        <a class="clinic-btn clinic-btn-gold clinic-header-cta"
+           href="{% url 'appointments:create' %}">
+            Đặt lịch khám
+            <svg class="clinic-icon">
+                <use href="#clinic-i-arrow"></use>
+            </svg>
+        </a>
+    {% endif %}
 
 </div>
 
@@ -131,8 +141,10 @@
                 <h4>Dành cho khách hàng</h4>
                 <ul>
                     <li><a href="{% url 'appointments:create' %}">Đặt lịch khám</a></li>
-                    <li><a href="{% url 'accounts:register' %}">Đăng ký tài khoản</a></li>
-                    <li><a href="{% url 'accounts:login' %}">Đăng nhập</a></li>
+                    {% if not user.is_authenticated or user.role != "patient" %}
+                        <li><a href="{% url 'accounts:register' %}">Đăng ký tài khoản</a></li>
+                        <li><a href="{% url 'accounts:login' %}">Đăng nhập</a></li>
+                    {% endif %}
                 </ul>
             </div>
             <div>

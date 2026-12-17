@@ -1,6 +1,14 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Quản lý hồ sơ bệnh nhân · Phòng khám Thành Tích{% endblock %}
+{% block body_class %}patients-theme{% endblock %}
+{% block extra_head %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/patients.css' %}">
+{% endblock %}
 
 {% block content %}
 <div class="patients-page">
@@ -24,6 +32,24 @@
             Thêm hồ sơ bệnh nhân
         </a>
     </header>
+
+    <section class="patients-stats" aria-label="Thống kê hồ sơ bệnh nhân">
+        <article class="patients-stat-card">
+            <span class="patients-stat-card__label">Tổng hồ sơ</span>
+            <strong>{{ patient_stats.total }}</strong>
+            <small>Hồ sơ trong phạm vi được phép xem</small>
+        </article>
+        <article class="patients-stat-card patients-stat-card--teal">
+            <span class="patients-stat-card__label">Đang theo dõi</span>
+            <strong>{{ patient_stats.following }}</strong>
+            <small>Hồ sơ đang được theo dõi</small>
+        </article>
+        <article class="patients-stat-card patients-stat-card--champagne">
+            <span class="patients-stat-card__label">Ngừng theo dõi</span>
+            <strong>{{ patient_stats.not_following }}</strong>
+            <small>Hồ sơ đã ngừng theo dõi</small>
+        </article>
+    </section>
 
     <section class="patients-card" aria-label="Danh sách hồ sơ bệnh nhân">
         <div class="patients-toolbar">
@@ -84,7 +110,6 @@
                 {% if keyword %}
                     <h2>Không tìm thấy hồ sơ phù hợp</h2>
                     <p>Không có hồ sơ nào khớp với “{{ keyword }}”. Hãy kiểm tra lại mã bệnh nhân, họ tên hoặc số điện thoại.</p>
-                    <a class="patients-button patients-button--secondary" href="{% url 'patients:index' %}">Xóa tìm kiếm</a>
                 {% else %}
                     <h2>Chưa có hồ sơ bệnh nhân</h2>
                     {% if user.role == "patient" %}
@@ -92,7 +117,6 @@
                     {% else %}
                         <p>Hệ thống chưa có hồ sơ bệnh nhân nào. Hãy thêm hồ sơ đầu tiên.</p>
                     {% endif %}
-                    <a class="patients-button patients-button--primary" href="{% url 'patients:create' %}">Thêm hồ sơ bệnh nhân</a>
                 {% endif %}
             </div>
         {% endif %}

@@ -6,26 +6,51 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Quản lý phòng khám nha khoa Thành Tích{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/site.css' %}">
+    {% block extra_head %}{% endblock %}
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
 <header class="site-header">
     <a class="brand" href="{% url 'core:home' %}">Phòng khám Thành Tích</a>
     <nav class="main-nav" aria-label="Điều hướng chính">
-        <a href="{% url 'appointments:index' %}">Đặt lịch</a>
-        <a href="{% url 'examinations:index' %}">Check-in & khám</a>
-        <a href="{% url 'billing:index' %}">Hóa đơn</a>
-        <a href="{% url 'reports:index' %}">Báo cáo</a>
-        <a href="{% url 'patients:index' %}">Bệnh nhân</a>
-        <a href="{% url 'clinic:index' %}">Cấu hình</a>
+        {% if not user.is_authenticated %}
+            <a href="{% url 'core:home' %}">Trang chủ</a>
+            <a href="{% url 'appointments:index' %}">Dịch vụ</a>
+        {% elif user.role == "patient" %}
+            <a href="{% url 'patients:portal' %}">Tổng quan</a>
+            <a href="{% url 'appointments:create' %}">Đặt lịch</a>
+            <a href="{% url 'appointments:mine' %}">Lịch hẹn của tôi</a>
+            <a href="{% url 'patients:index' %}">Hồ sơ cá nhân</a>
+            <a href="{% url 'accounts:password_change' %}">Tài khoản</a>
+        {% elif user.role == "receptionist" %}
+            <a href="{% url 'core:receptionist_dashboard' %}">Tổng quan</a>
+            <a href="{% url 'appointments:staff_list' %}">Quản lý lịch hẹn</a>
+            <a href="{% url 'examinations:queue' %}">Tiếp nhận &amp; hàng đợi</a>
+            <a href="{% url 'patients:index' %}">Bệnh nhân</a>
+            <a href="{% url 'billing:dashboard' %}">Hóa đơn</a>
+        {% elif user.role == "doctor" %}
+            <a href="{% url 'examinations:queue' %}">Hàng đợi khám</a>
+        {% elif user.role == "cashier" %}
+            <a href="{% url 'billing:dashboard' %}">Hóa đơn</a>
+            <a href="{% url 'reports:dashboard' %}">Báo cáo</a>
+        {% elif user.role == "manager" or user.role == "admin" %}
+            <a href="{% url 'appointments:staff_list' %}">Quản lý lịch hẹn</a>
+            <a href="{% url 'examinations:queue' %}">Hàng đợi khám</a>
+            <a href="{% url 'patients:index' %}">Bệnh nhân</a>
+            <a href="{% url 'billing:dashboard' %}">Hóa đơn</a>
+            <a href="{% url 'reports:dashboard' %}">Báo cáo</a>
+            <a href="{% url 'clinic:index' %}">Quản lý phòng khám</a>
+        {% endif %}
     </nav>
 
     <div class="account-nav">
         {% if user.is_authenticated %}
             <span>{{ user.get_username }}</span>
 
-            <a href="{% url 'accounts:password_change' %}">
-                Đổi mật khẩu
-            </a>
+            {% if user.role != "patient" %}
+                <a href="{% url 'accounts:password_change' %}">
+                    Đổi mật khẩu
+                </a>
+            {% endif %}
 
             <form method="post" action="{% url 'accounts:logout' %}">
                 {% csrf_token %}

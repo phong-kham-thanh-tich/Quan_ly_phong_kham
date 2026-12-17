@@ -1,0 +1,862 @@
+body.patients-theme {
+    margin: 0;
+    color: #123332;
+    background:
+        radial-gradient(circle at 92% 8%, rgba(220, 236, 234, .48), transparent 25rem),
+        #FAF7F1;
+    font-family: "Be Vietnam Pro", sans-serif;
+}
+
+body.patients-theme .site-header {
+    background: rgba(255, 255, 255, .92);
+    border-color: #E9E1D3;
+}
+
+body.patients-theme .brand {
+    color: #123332;
+    font-family: "Playfair Display", serif;
+    font-size: 1.05rem;
+}
+
+body.patients-theme .main-nav a,
+body.patients-theme .account-nav a,
+body.patients-theme .link-button {
+    color: #166A67;
+    font-weight: 600;
+}
+
+body.patients-theme .main-nav a:hover,
+body.patients-theme .account-nav a:hover {
+    color: #0B2625;
+    text-decoration-color: #C8A24E;
+    text-underline-offset: 4px;
+}
+
+body.patients-theme .site-footer {
+    color: #667673;
+    background: rgba(255, 255, 255, .82);
+    border-color: #E9E1D3;
+}
+
+body.patients-theme .container {
+    margin-top: 36px;
+    margin-bottom: 62px;
+}
+
+.patients-page {
+    --patients-blue: #166A67;
+    --patients-blue-dark: #0B2625;
+    --patients-blue-soft: #DCECEA;
+    --patients-ink: #123332;
+    --patients-muted: #667673;
+    --patients-line: #E9E1D3;
+    --patients-teal: #166A67;
+    --patients-teal-soft: #DCECEA;
+    --patients-amber: #8B6A2C;
+    --patients-amber-soft: #F4EAD6;
+    --patients-red: #A8483F;
+    --patients-red-soft: #FFF1EF;
+
+    width: 100%;
+    color: var(--patients-ink);
+    font-family: "Be Vietnam Pro", sans-serif;
+    line-height: 1.65;
+}
+
+.patients-page,
+.patients-page * {
+    box-sizing: border-box;
+}
+
+.patients-page h1,
+.patients-page h2,
+.patients-page h3 {
+    color: var(--patients-ink);
+    font-family: "Playfair Display", serif;
+    font-weight: 600;
+}
+
+.patients-page p,
+.patients-page dl,
+.patients-page dd {
+    overflow-wrap: anywhere;
+}
+
+.patients-title-icon {
+    color: #166A67;
+    background: #DCECEA;
+}
+
+.patients-title h1 {
+    font-size: clamp(1.85rem, 3.4vw, 2.45rem);
+    line-height: 1.2;
+}
+
+.patients-title p,
+.patients-hint,
+.patients-timestamps,
+.patients-count {
+    color: var(--patients-muted);
+}
+
+.patients-code-tag {
+    color: #0B4F4D;
+    font-variant-numeric: tabular-nums;
+}
+
+.patients-button {
+    min-height: 43px;
+    border-radius: 999px;
+    font-family: "Be Vietnam Pro", sans-serif;
+    font-size: .82rem;
+    font-weight: 650;
+    transition: transform .18s ease, color .18s ease, background .18s ease, border-color .18s ease;
+}
+
+.patients-button:hover {
+    transform: translateY(-1px);
+}
+
+.patients-button--primary {
+    color: #fff;
+    background: #166A67;
+    box-shadow: 0 7px 18px rgba(22, 106, 103, .16);
+}
+
+.patients-button--primary:hover {
+    color: #fff;
+    background: #0B2625;
+}
+
+.patients-button--secondary {
+    color: #166A67;
+    background: #fff;
+    border-color: rgba(22, 106, 103, .25);
+}
+
+.patients-button--secondary:hover {
+    color: #0B2625;
+    background: #F5FAF8;
+    border-color: #166A67;
+}
+
+.patients-button--ghost {
+    color: #166A67;
+}
+
+.patients-button--ghost:hover {
+    color: #0B2625;
+    background: #DCECEA;
+}
+
+.patients-button--small {
+    min-height: 36px;
+    font-size: .72rem;
+}
+
+.patients-page a:focus-visible,
+.patients-page button:focus-visible,
+.patients-table-wrap:focus-visible {
+    outline: 3px solid rgba(22, 106, 103, .38);
+    outline-offset: 3px;
+}
+
+.patients-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+    margin: 0 0 21px;
+}
+
+.patients-stat-card {
+    min-width: 0;
+    min-height: 128px;
+    display: grid;
+    align-content: start;
+    padding: 19px 21px;
+    border: 1px solid rgba(233, 225, 211, .95);
+    border-radius: 19px;
+    background: #fff;
+    box-shadow: 0 12px 34px rgba(11, 38, 37, .055);
+}
+
+.patients-stat-card__label {
+    color: #667673;
+    font-size: .77rem;
+    font-weight: 650;
+}
+
+.patients-stat-card strong {
+    margin-top: 5px;
+    color: #123332;
+    font-family: "Playfair Display", serif;
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.patients-stat-card--teal strong {
+    color: #166A67;
+}
+
+.patients-stat-card--champagne strong {
+    color: #8B6A2C;
+}
+
+.patients-stat-card small {
+    margin-top: 5px;
+    color: #84918e;
+    font-size: .68rem;
+}
+
+.patients-card {
+    border-color: rgba(233, 225, 211, .95);
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 12px 34px rgba(11, 38, 37, .055);
+}
+
+.patients-card-title {
+    color: #123332;
+    font-size: 1.15rem;
+}
+
+.patients-card-title .patients-icon {
+    color: #166A67;
+}
+
+.patients-toolbar {
+    align-items: center;
+}
+
+.patients-search input[type="search"] {
+    min-height: 44px;
+    border-color: #D9E2DC;
+    border-radius: 999px;
+    color: #123332;
+    font-family: "Be Vietnam Pro", sans-serif;
+}
+
+.patients-search input[type="search"]:focus {
+    border-color: #166A67;
+    box-shadow: 0 0 0 3px rgba(22, 106, 103, .14);
+}
+
+.patients-table-wrap {
+    border-color: #E9E1D3;
+    border-radius: 15px;
+}
+
+.patients-table {
+    min-width: 760px;
+    font-size: .8rem;
+}
+
+.patients-table th {
+    color: #526662;
+    background: #F7F4ED;
+    border-color: #E9E1D3;
+    font-size: .68rem;
+    letter-spacing: .02em;
+}
+
+.patients-table td {
+    border-color: #F0EDE6;
+}
+
+.patients-table tbody tr:hover {
+    background: #F7FBF9;
+}
+
+.patients-table .patients-code {
+    color: #0B4F4D;
+}
+
+.patients-table .patients-name {
+    color: #123332;
+}
+
+.patients-badge--active,
+.patients-badge--confirmed {
+    color: #166A67;
+    background: #DCECEA;
+}
+
+.patients-badge--inactive {
+    color: #687672;
+    background: #EEF0ED;
+}
+
+.patients-badge--pending {
+    color: #8B6A2C;
+    background: #F4EAD6;
+}
+
+.patients-empty {
+    border-color: #D8C89F;
+    border-radius: 17px;
+    background: #FEFDF9;
+}
+
+.patients-empty .patients-icon {
+    color: #166A67;
+}
+
+.patients-field label {
+    color: #243F3D;
+    font-family: "Be Vietnam Pro", sans-serif;
+    font-size: .8rem;
+}
+
+.patients-field input,
+.patients-field select,
+.patients-field textarea {
+    border-color: #D9E2DC;
+    border-radius: 11px;
+    color: #123332;
+    font-family: "Be Vietnam Pro", sans-serif;
+    font-size: .82rem;
+}
+
+.patients-field input:hover,
+.patients-field select:hover,
+.patients-field textarea:hover {
+    border-color: #9ABBB4;
+}
+
+.patients-field input:focus,
+.patients-field select:focus,
+.patients-field textarea:focus {
+    border-color: #166A67;
+    box-shadow: 0 0 0 3px rgba(22, 106, 103, .14);
+}
+
+.patients-field-error {
+    color: #A8483F;
+}
+
+.patients-alert--error {
+    color: #923D34;
+    background: #FFF1EF;
+    border-color: #F1D1CB;
+}
+
+.patients-alert--warning {
+    color: #765C2D;
+    background: #FFF9EC;
+    border-color: #E8D4A8;
+}
+
+.patients-medical--pending {
+    background: #FFFCF5;
+    border-color: #E8D4A8;
+}
+
+.patients-medical--pending .patients-card-title {
+    border-color: #E8D4A8;
+}
+
+.patients-medical--confirmed {
+    background: #F5FAF8;
+    border-color: #B9D8D1;
+}
+
+.patients-medical--confirmed .patients-card-title {
+    border-color: #B9D8D1;
+}
+
+.patients-alert-text {
+    border-color: #E9E1D3;
+    background: #fff;
+}
+
+.patients-narrow {
+    width: min(760px, 100%);
+}
+
+@media (max-width: 960px) {
+    .patients-stats {
+        gap: 11px;
+    }
+}
+
+@media (max-width: 700px) {
+    body.patients-theme .container {
+        margin-top: 22px;
+        margin-bottom: 42px;
+    }
+
+    .patients-stats {
+        grid-template-columns: 1fr;
+        gap: 9px;
+    }
+
+    .patients-stat-card {
+        min-height: 0;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        column-gap: 12px;
+        padding: 14px 17px;
+    }
+
+    .patients-stat-card__label,
+    .patients-stat-card small {
+        grid-column: 1;
+    }
+
+    .patients-stat-card strong {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        margin: 0;
+        font-size: 1.65rem;
+    }
+
+    .patients-header > .patients-button,
+    .patients-header > .patients-actions {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .patients-page * {
+        transition: none !important;
+    }
+}
+
+.patient-portal {
+    padding-bottom: 8px;
+}
+
+.patient-portal__welcome {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 22px;
+}
+
+.patient-portal__eyebrow {
+    display: inline-block;
+    margin-bottom: 6px;
+    color: #166A67;
+    font-size: .65rem;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+}
+
+.patient-portal__welcome h1 {
+    margin: 0 0 7px;
+    font-size: clamp(1.9rem, 3.2vw, 2.55rem);
+    line-height: 1.2;
+}
+
+.patient-portal__welcome h1 span {
+    color: #166A67;
+}
+
+.patient-portal__welcome p,
+.patient-portal__section-heading p {
+    margin: 0;
+    color: #667673;
+    font-size: .8rem;
+}
+
+.patient-portal__welcome-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 9px;
+}
+
+.patient-portal__stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 19px;
+}
+
+.patient-portal__stat {
+    min-width: 0;
+    min-height: 122px;
+    display: grid;
+    align-content: start;
+    padding: 18px 20px;
+    border: 1px solid #E9E1D3;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 10px 28px rgba(11, 38, 37, .05);
+}
+
+.patient-portal__stat > span {
+    color: #667673;
+    font-size: .74rem;
+    font-weight: 650;
+}
+
+.patient-portal__stat strong {
+    margin-top: 4px;
+    color: #123332;
+    font-family: "Playfair Display", serif;
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+}
+
+.patient-portal__stat--teal strong {
+    color: #166A67;
+}
+
+.patient-portal__stat--champagne strong {
+    color: #8B6A2C;
+    font-family: "Be Vietnam Pro", sans-serif;
+    font-size: 1rem;
+    line-height: 2.2;
+}
+
+.patient-portal__stat small {
+    color: #84918e;
+    font-size: .67rem;
+}
+
+.patient-portal__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(280px, .8fr);
+    align-items: start;
+    gap: 18px;
+}
+
+.patient-portal__appointments,
+.patient-portal__profile {
+    min-width: 0;
+    padding: 23px;
+}
+
+.patient-portal__section-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 17px;
+}
+
+.patient-portal__section-heading .patient-portal__eyebrow {
+    margin-bottom: 2px;
+}
+
+.patient-portal__section-heading h2,
+.patient-portal__quick-actions h2 {
+    margin: 0 0 4px;
+    font-size: 1.35rem;
+    line-height: 1.3;
+}
+
+.patient-portal__section-heading > .patients-button {
+    flex: none;
+}
+
+.patient-portal__appointment-list {
+    display: grid;
+    gap: 10px;
+}
+
+.patient-portal__appointment {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 13px;
+    padding: 15px;
+    border: 1px solid #E9E1D3;
+    border-radius: 14px;
+    background: #FEFDF9;
+}
+
+.patient-portal__appointment-date {
+    width: 54px;
+    min-height: 58px;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    border-radius: 12px;
+    color: #166A67;
+    background: #DCECEA;
+    font-variant-numeric: tabular-nums;
+}
+
+.patient-portal__appointment-date span {
+    font-family: "Playfair Display", serif;
+    font-size: 1.45rem;
+    font-weight: 600;
+    line-height: 1.15;
+}
+
+.patient-portal__appointment-date small {
+    font-size: .58rem;
+    font-weight: 650;
+}
+
+.patient-portal__appointment-copy {
+    min-width: 0;
+}
+
+.patient-portal__appointment-title {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.patient-portal__appointment-title h3 {
+    margin: 1px 0 4px;
+    font-size: 1rem;
+    line-height: 1.4;
+}
+
+.patient-portal__appointment-copy p {
+    margin: 0 0 6px;
+    color: #667673;
+    font-size: .7rem;
+}
+
+.patient-portal__appointment-copy > a {
+    color: #166A67;
+    font-size: .68rem;
+    font-weight: 700;
+}
+
+.patient-portal__status,
+.patient-portal__record-status {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    padding: 4px 9px;
+    border-radius: 999px;
+    color: #687672;
+    background: #EEF0ED;
+    font-size: .61rem;
+    font-weight: 700;
+    line-height: 1.45;
+    white-space: nowrap;
+}
+
+.patient-portal__status--pending {
+    color: #8B6A2C;
+    background: #F4EAD6;
+}
+
+.patient-portal__status--confirmed {
+    color: #166A67;
+    background: #DCECEA;
+}
+
+.patient-portal__empty {
+    display: grid;
+    justify-items: center;
+    padding: 31px 18px;
+    border: 1px dashed #D8C89F;
+    border-radius: 15px;
+    background: #FEFDF9;
+    text-align: center;
+}
+
+.patient-portal__empty-mark {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 10px;
+    border-radius: 14px;
+    color: #166A67;
+    background: #DCECEA;
+    font-size: 1.55rem;
+    line-height: 1;
+}
+
+.patient-portal__empty h3 {
+    margin: 0 0 5px;
+    font-size: 1.15rem;
+}
+
+.patient-portal__empty p,
+.patient-portal__profile-empty p {
+    margin: 0 0 14px;
+    color: #667673;
+    font-size: .73rem;
+}
+
+.patient-portal__side {
+    min-width: 0;
+    display: grid;
+    gap: 15px;
+}
+
+.patient-portal__profile-list {
+    display: grid;
+    gap: 11px;
+    margin: 0 0 17px;
+}
+
+.patient-portal__profile-list > div {
+    min-width: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid #F0EDE6;
+}
+
+.patient-portal__profile-list dt {
+    color: #667673;
+    font-size: .68rem;
+    font-weight: 600;
+}
+
+.patient-portal__profile-list dd {
+    margin: 0;
+    color: #123332;
+    font-size: .7rem;
+    font-weight: 650;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.patient-portal__record-status {
+    color: #166A67;
+    background: #DCECEA;
+}
+
+.patient-portal__full-button {
+    width: 100%;
+}
+
+.patient-portal__profile-empty {
+    padding: 18px 0 3px;
+}
+
+.patient-portal__quick-actions {
+    padding: 20px 21px 12px;
+    border: 1px solid rgba(200, 162, 78, .32);
+    border-radius: 18px;
+    background: linear-gradient(135deg, #FFFCF5, #fff);
+    box-shadow: 0 10px 28px rgba(11, 38, 37, .04);
+}
+
+.patient-portal__quick-actions h2 {
+    margin-bottom: 10px;
+    font-size: 1.2rem;
+}
+
+.patient-portal__quick-actions > a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #EFE8D8;
+    color: #244340;
+    font-size: .72rem;
+    font-weight: 650;
+}
+
+.patient-portal__quick-actions > a:last-child {
+    border-bottom: 0;
+}
+
+.patient-portal__quick-actions > a b {
+    color: #C8A24E;
+    font-size: 1rem;
+    transition: transform .18s ease;
+}
+
+.patient-portal__quick-actions > a:hover {
+    color: #166A67;
+    text-decoration: none;
+}
+
+.patient-portal__quick-actions > a:hover b {
+    transform: translateX(3px);
+}
+
+@media (max-width: 900px) {
+    .patient-portal__grid {
+        grid-template-columns: 1fr;
+    }
+
+    .patient-portal__side {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+}
+
+@media (max-width: 700px) {
+    .patient-portal__welcome {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .patient-portal__welcome-actions {
+        justify-content: stretch;
+    }
+
+    .patient-portal__welcome-actions .patients-button {
+        flex: 1 1 100%;
+    }
+
+    .patient-portal__stats {
+        grid-template-columns: 1fr;
+        gap: 9px;
+    }
+
+    .patient-portal__stat {
+        min-height: 0;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        padding: 13px 16px;
+    }
+
+    .patient-portal__stat > span,
+    .patient-portal__stat small {
+        grid-column: 1;
+    }
+
+    .patient-portal__stat strong {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        margin: 0;
+    }
+
+    .patient-portal__stat--champagne strong {
+        font-size: .82rem;
+    }
+
+    .patient-portal__appointments,
+    .patient-portal__profile {
+        padding: 18px 15px;
+    }
+
+    .patient-portal__side {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    .patient-portal__section-heading,
+    .patient-portal__appointment-title {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .patient-portal__appointment {
+        grid-template-columns: 48px minmax(0, 1fr);
+        gap: 10px;
+        padding: 12px;
+    }
+
+    .patient-portal__appointment-date {
+        width: 45px;
+        min-height: 53px;
+    }
+}
